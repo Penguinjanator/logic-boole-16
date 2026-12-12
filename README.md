@@ -7,6 +7,8 @@
 **An open-source logic analyzer on USB 3: 16 channels at 200 MS/s, or 4 at 750 MS/s.**<br>
 It runs from one USB-C cable on a computer, or sits on a Raspberry Pi 4 or 5 as a HAT+.
 
+**[Buy an assembled Logic Boole 16 for $114](https://nearfieldsupply.com/go/gh-readme)** · Ships from Texas to the US and Japan
+
 [![Hardware: CERN-OHL-S v2](https://img.shields.io/badge/hardware-CERN--OHL--S_v2-46553a?labelColor=20231c)](LICENSE)
 [![Software: GPL-3.0-or-later](https://img.shields.io/badge/software-GPL--3.0--or--later-46553a?labelColor=20231c)](software/LICENSE)
 [![Firmware: MIT](https://img.shields.io/badge/firmware-MIT-46553a?labelColor=20231c)](firmware/LICENSE)
