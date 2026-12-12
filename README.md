@@ -59,6 +59,11 @@ for I²C, SPI and serial that it can find by itself. With a board on USB it open
 With no board it shows its own simulated signals, under a strip marked SIMULATED, as in the picture.
 `logicboole --fake` runs the whole software with a stand-in for the board.
 
+**Try it without hardware.** [Decode a real Raspberry Pi 5 I2C scan](https://nearfieldsupply.com/guides/i2c-nack/)
+using the downloadable sigrok file. Look at the ninth clock to see why address `0x3C` got no reply.
+To test an AI agent, [run a simulated capture through MCP](https://nearfieldsupply.com/guides/logic-analyzer-mcp/)
+and compare the result with the command line.
+
 ## Get started
 
 You need a Mac or a Linux computer (a Raspberry Pi 4 or 5 counts), Python 3.9 or later, and a USB 3 cable with
