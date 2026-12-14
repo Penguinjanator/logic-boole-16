@@ -59,10 +59,14 @@ for I²C, SPI and serial that it can find by itself. With a board on USB it open
 With no board it shows its own simulated signals, under a strip marked SIMULATED, as in the picture.
 `logicboole --fake` runs the whole software with a stand-in for the board.
 
-**Try it without hardware.** [Decode a real Raspberry Pi 5 I2C scan](https://nearfieldsupply.com/guides/i2c-nack/)
-using the downloadable sigrok file. Look at the ninth clock to see why address `0x3C` got no reply.
-To test an AI agent, [run a simulated capture through MCP](https://nearfieldsupply.com/guides/logic-analyzer-mcp/)
-and compare the result with the command line.
+**Try it without hardware.** These guides include downloadable Raspberry Pi 5 captures you can replay with the software.
+
+- [I2C](https://nearfieldsupply.com/guides/i2c-nack/) — inspect the ninth clock to see why address `0x3C` got no reply.
+- [SPI](https://nearfieldsupply.com/guides/spi-debugging/) — separate two chip selects and check each 16-byte transfer.
+- [UART](https://nearfieldsupply.com/guides/uart-baud-rate/) — measure the bit time and reproduce a framing error.
+
+For an AI agent, [start with a simulated capture over MCP](https://nearfieldsupply.com/guides/logic-analyzer-mcp/),
+then [check its pin assignments against the real SPI trace](https://nearfieldsupply.com/guides/ai-hardware-debugging/).
 
 ## Get started
 
@@ -146,6 +150,9 @@ Protocol server.
 an agent.
 
 ## Specifications
+
+[Compare four 16-channel USB logic analyzers](https://nearfieldsupply.com/guides/logic-analyzer-comparison/)
+and calculate the samples per cycle for your bus.
 
 The [datasheet](boards/v1.0.1/docs/datasheet.pdf) has the full tables, the pins, the dimensions and the limits.
 
