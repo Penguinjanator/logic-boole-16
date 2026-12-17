@@ -24,6 +24,10 @@ It runs from one USB-C cable on a computer, or sits on a Raspberry Pi 4 or 5 as 
 This repository holds everything for the board: the KiCad project and fabrication files, the FPGA design, the
 firmware, and the software for the computer. The photos show board V1.0.1, as it ships and on a Raspberry Pi 5.
 
+It is an open alternative to a Saleae or a DSLogic for macOS (Apple silicon and Intel), Linux and Raspberry Pi OS.
+It saves captures that PulseView and sigrok open, and its MCP server (a standard one, on stdio) lets Claude Code
+or another MCP client capture and decode I²C, SPI and UART by itself.
+
 ## Debug a board with an AI agent
 
 The software comes with an MCP server and a skill file. Connect the leads to your circuit, and Claude Code or another
@@ -33,6 +37,9 @@ MCP client can set the thresholds, trigger a capture, decode the bus and measure
 pipx install logicboole                        # "Get started" below has the steps for each system
 claude mcp add logicboole -- logicboole mcp
 ```
+
+In Claude Code, the same as a plugin, with the skill: `/plugin marketplace add mgwalkerjr95/logic-boole-16`, then
+`/plugin install logic-boole-16@logic-boole-16`.
 
 Then ask it, for example:
 

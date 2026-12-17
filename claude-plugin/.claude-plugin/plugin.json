@@ -1,0 +1,22 @@
+{
+  "name": "logic-boole-16",
+  "description": "Let Claude capture, decode and measure real signals with a Logic Boole 16 USB logic analyzer: I2C, SPI, UART, clocks and triggers.",
+  "version": "1.3.1",
+  "author": {
+    "name": "Near Field Supply",
+    "url": "https://nearfieldsupply.com/"
+  },
+  "homepage": "https://nearfieldsupply.com/go/claude-plugin",
+  "repository": "https://github.com/mgwalkerjr95/logic-boole-16",
+  "license": "GPL-3.0-or-later",
+  "keywords": [
+    "logic-analyzer",
+    "hardware",
+    "embedded",
+    "i2c",
+    "spi",
+    "uart",
+    "mcp",
+    "raspberry-pi"
+  ]
+}

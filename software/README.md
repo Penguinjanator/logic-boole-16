@@ -1,7 +1,17 @@
-# Host software
+# logicboole: software and MCP server for the Logic Boole 16
 
-Everything the computer needs for the Logic Boole 16: the app, a command line, and a Python package. It is plain
-Python with no packages to install. The only other thing it needs is libusb.
+<!-- mcp-name: io.github.mgwalkerjr95/logic-boole-16 -->
+
+<a href="https://nearfieldsupply.com/go/pypi"><img src="https://raw.githubusercontent.com/mgwalkerjr95/logic-boole-16/main/docs/images/board_photo.jpg" width="420" alt="Photo of the Logic Boole 16, an open-source 16-channel USB 3 logic analyzer, from above"></a>
+
+**This software runs the [Logic Boole 16](https://nearfieldsupply.com/go/pypi), an open-source 16-channel USB 3
+logic analyzer: 200 MS/s on 16 channels, 750 MS/s on 4, on macOS, Linux and Raspberry Pi OS.**
+[Buy an assembled board](https://nearfieldsupply.com/go/pypi): it ships from Texas to the US and Japan. With no
+board yet, `logicboole --fake` gives every command a simulated one.
+
+Everything the computer needs for the board: the app, a command line, a Python package, and a Model Context
+Protocol (MCP) server and skill file for AI agents such as Claude Code. It is plain Python with no packages to
+install. The only other thing it needs is libusb.
 
 - **The app** shows the waveforms in a browser, decodes I²C, SPI and serial (and other protocols with sigrok's
   decoders), measures, and saves captures.

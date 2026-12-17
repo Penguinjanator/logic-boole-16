@@ -1,0 +1,18 @@
+{
+  "name": "logic-boole-16",
+  "owner": {
+    "name": "Near Field Supply",
+    "url": "https://nearfieldsupply.com/"
+  },
+  "metadata": {
+    "description": "The Logic Boole 16 open-source logic analyzer for AI agents"
+  },
+  "plugins": [
+    {
+      "name": "logic-boole-16",
+      "source": "./claude-plugin",
+      "description": "Let Claude capture, decode and measure real signals with a Logic Boole 16 USB logic analyzer: I2C, SPI, UART, clocks and triggers.",
+      "category": "development"
+    }
+  ]
+}

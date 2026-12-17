@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "logicboole": {
+      "command": "logicboole",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

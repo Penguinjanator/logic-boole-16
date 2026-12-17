@@ -3310,5 +3310,16 @@ class Usb(unittest.TestCase):
         self.assertEqual(got, [0, 8, 9, 10, 12, 16, 20, 24, 32, 40, 48, 56])
 
 
+class PluginSkill(unittest.TestCase):
+    def test_the_plugins_copy_of_the_skill_is_the_softwares(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for folder, _, files in os.walk(os.path.join(here, "skills", "logic-boole-16")):
+            for name in files:
+                mine = os.path.join(folder, name)
+                copy = os.path.join(here, "..", "claude-plugin", "skills", os.path.relpath(mine, os.path.join(here, "skills")))
+                with open(mine, "rb") as a, open(copy, "rb") as b:
+                    self.assertEqual(a.read(), b.read(), copy)
+
+
 if __name__ == "__main__":
     unittest.main()
