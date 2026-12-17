@@ -1,11 +1,13 @@
 <div align="center">
 
-<img src="docs/images/banner.png" width="1000" alt="Logic Boole 16: a 16-channel logic analyzer on USB 3, for a computer or a Raspberry Pi. 200 MS/s on 16 channels, a threshold from 0.3 to 3 V for each pod, one USB-C cable for power and data. Beside the name, the board: two 16-pin pod connectors at the front, the FPGA in the middle, USB-C on the right and the 40-pin Raspberry Pi header at the back">
-
 # Logic Boole 16
 
-**An open-source logic analyzer on USB 3: 16 channels at 200 MS/s, or 4 at 750 MS/s.**<br>
+**Let your AI agent debug your board.**<br>
+An open-source logic analyzer on USB 3: 16 channels at 200 MS/s, or 4 at 750 MS/s.<br>
 It runs from one USB-C cable on a computer, or sits on a Raspberry Pi 4 or 5 as a HAT+.
+
+<a href="https://nearfieldsupply.com/go/gh-readme-photo"><img src="docs/images/board_photo.jpg" width="49%" alt="Photo of the Logic Boole 16, board V1.0.1, from above: the Spartan-6 FPGA in the middle, USB-C on the right and the two 16-pin pod connectors at the front"></a>
+<a href="https://nearfieldsupply.com/go/gh-readme-photo"><img src="docs/images/on_pi_photo.jpg" width="49%" alt="Photo of the Logic Boole 16 mounted on a Raspberry Pi 5 and held in a hand, with its USB-C cable plugged in"></a>
 
 **[Buy an assembled Logic Boole 16 for $114](https://nearfieldsupply.com/go/gh-readme)** · Ships from Texas to the US and Japan
 
@@ -20,7 +22,30 @@ It runs from one USB-C cable on a computer, or sits on a Raspberry Pi 4 or 5 as 
 </div>
 
 This repository holds everything for the board: the KiCad project and fabrication files, the FPGA design, the
-firmware, and the software for the computer. The picture is a render of the design.
+firmware, and the software for the computer. The photos show board V1.0.1, as it ships and on a Raspberry Pi 5.
+
+## Debug a board with an AI agent
+
+The software comes with an MCP server and a skill file. Connect the leads to your circuit, and Claude Code or another
+MCP client can set the thresholds, trigger a capture, decode the bus and measure its timing by itself.
+
+```sh
+pipx install logicboole                        # "Get started" below has the steps for each system
+claude mcp add logicboole -- logicboole mcp
+```
+
+Then ask it, for example:
+
+- "Why does the sensor on A0 and A1 not answer?"
+- "Is the clock on B0 really 100 MHz?"
+- "Does every edge get through the level shifter?"
+
+Decoding through MCP needs `sigrok-cli`. With no board yet, `logicboole --fake mcp` gives the agent a simulated one:
+[start with a simulated capture over MCP](https://nearfieldsupply.com/guides/logic-analyzer-mcp/), then
+[check its pin assignments against the real SPI trace](https://nearfieldsupply.com/guides/ai-hardware-debugging/).
+[software/README.md](software/README.md#with-an-ai-agent) has the set-up for other agents.
+
+**[Get a board for your agent](https://nearfieldsupply.com/go/gh-readme-agent)**: $114, assembled, in stock.
 
 ## Board versions
 
@@ -64,9 +89,6 @@ With no board it shows its own simulated signals, under a strip marked SIMULATED
 - [I2C](https://nearfieldsupply.com/guides/i2c-nack/) — inspect the ninth clock to see why address `0x3C` got no reply.
 - [SPI](https://nearfieldsupply.com/guides/spi-debugging/) — separate two chip selects and check each 16-byte transfer.
 - [UART](https://nearfieldsupply.com/guides/uart-baud-rate/) — measure the bit time and reproduce a framing error.
-
-For an AI agent, [start with a simulated capture over MCP](https://nearfieldsupply.com/guides/logic-analyzer-mcp/),
-then [check its pin assignments against the real SPI trace](https://nearfieldsupply.com/guides/ai-hardware-debugging/).
 
 ## Get started
 
@@ -216,6 +238,9 @@ The [datasheet](boards/v1.0.1/docs/datasheet.pdf) has the full tables, the pins,
   load can brick the board: unplug it and plug it in again, and it is as it was.
 
 ## Making boards
+
+Everything needed to make one is here. To skip the ordering and the BGA assembly,
+[buy one assembled for $114](https://nearfieldsupply.com/go/gh-readme-build).
 
 <details>
 <summary><b>Having boards made</b>: the stack-up, what the assembler places, and what is soldered by hand</summary>
