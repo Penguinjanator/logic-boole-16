@@ -20,10 +20,19 @@ line that comes with the board's software: how to choose a sample rate, check th
        /plugin marketplace add mgwalkerjr95/logic-boole-16
        /plugin install logic-boole-16@logic-boole-16
 
-3. Plug the board in, connect a ground and the signals, and ask: "Why does the sensor on A0 and A1 not answer?"
+3. Plug the board in, connect a ground and the signals, and ask Claude.
 
-With no board, ask Claude to put `--fake` in front of the commands (`logicboole --fake capture bus.sr`): they
-then work on a simulated board. Protocol decoding needs `sigrok-cli`.
+## Things to ask
+
+- "Why does the sensor on A0 and A1 not answer?"
+- "Is the clock on B0 really 100 MHz?"
+- "Does every edge get through the level shifter between A2 and B2?"
+
+## Trying it with no board
+
+`logicboole --fake` in front of any command works on a simulated board with an I2C bus on A0 and A1, so the
+plugin can be tried, and reviewed, with no hardware. Ask, for example: "Use `logicboole --fake`, take a capture
+and tell me what is on the I2C bus on A0 and A1." Protocol decoding needs `sigrok-cli`.
 
 The software also has an MCP server with the same abilities. The plugin does not start it. To add it to Claude Code:
 
@@ -38,6 +47,10 @@ you or your captures to Near Field Supply or to anyone else. The one network req
 first time it loads a board: it downloads the board's firmware image from this repository's GitHub releases and
 keeps it. What Claude itself sends to Anthropic is covered by Anthropic's own terms. The shop's privacy page is
 at https://nearfieldsupply.com/privacy/.
+
+## Security
+
+Report a security problem to support@nearfieldsupply.com. Please do not open a public issue for it.
 
 ## License
 
