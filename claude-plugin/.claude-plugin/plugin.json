@@ -8,6 +8,9 @@
   },
   "homepage": "https://nearfieldsupply.com/go/claude-plugin",
   "repository": "https://github.com/mgwalkerjr95/logic-boole-16",
+  "supportUrl": "https://github.com/mgwalkerjr95/logic-boole-16/issues",
+  "documentationUrl": "https://github.com/mgwalkerjr95/logic-boole-16/blob/main/software/README.md#with-an-ai-agent",
+  "privacyPolicyUrl": "https://nearfieldsupply.com/privacy/",
   "license": "GPL-3.0-or-later",
   "keywords": [
     "logic-analyzer",
@@ -16,7 +19,7 @@
     "i2c",
     "spi",
     "uart",
-    "mcp",
+    "debugging",
     "raspberry-pi"
   ]
 }
