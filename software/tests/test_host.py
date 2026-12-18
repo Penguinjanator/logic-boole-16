@@ -3310,15 +3310,36 @@ class Usb(unittest.TestCase):
         self.assertEqual(got, [0, 8, 9, 10, 12, 16, 20, 24, 32, 40, 48, 56])
 
 
+def _plugin_skill():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    try:
+        import plugin_skill
+    finally:
+        sys.path.pop(0)
+    return plugin_skill
+
+
 class PluginSkill(unittest.TestCase):
-    def test_the_plugins_copy_of_the_skill_is_the_softwares(self):
+    def test_the_plugins_copy_of_the_skill_is_the_softwares_less_what_a_plugin_may_not_say(self):
+        plugin_skill = _plugin_skill()
+        self.assertEqual(os.listdir(os.path.dirname(plugin_skill.SOURCE)), ["SKILL.md"])
+        with open(plugin_skill.SOURCE, encoding="utf-8") as a, open(plugin_skill.COPY, encoding="utf-8") as b:
+            self.assertEqual(plugin_skill.plugin_text(a.read()), b.read(), "run software/tests/plugin_skill.py")
+
+    def test_the_plugin_gives_claude_no_install_line_and_no_server(self):
+        plugin_skill = _plugin_skill()
+        with open(plugin_skill.COPY, encoding="utf-8") as f:
+            text = f.read()
+        for word in ("pipx", "pip install", "brew ", "apt ", "skill --install", "logicboole mcp", "MCP", "curl "):
+            self.assertNotIn(word, text)
+
+    def test_the_plugins_readme_installs_this_version(self):
+        import logicboole
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for folder, _, files in os.walk(os.path.join(here, "skills", "logic-boole-16")):
-            for name in files:
-                mine = os.path.join(folder, name)
-                copy = os.path.join(here, "..", "claude-plugin", "skills", os.path.relpath(mine, os.path.join(here, "skills")))
-                with open(mine, "rb") as a, open(copy, "rb") as b:
-                    self.assertEqual(a.read(), b.read(), copy)
+        with open(os.path.join(here, "..", "claude-plugin", "README.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("pipx install logicboole==%s\n" % logicboole.__version__, text)
+        self.assertNotIn("mcp add", text)
 
 
 if __name__ == "__main__":

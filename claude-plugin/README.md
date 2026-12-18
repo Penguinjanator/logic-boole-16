@@ -12,7 +12,7 @@ line that comes with the board's software: how to choose a sample rate, check th
 1. Install the software, on macOS, Linux or Raspberry Pi OS:
 
        brew install pipx libusb        # macOS; on Linux: sudo apt install pipx
-       pipx install logicboole
+       pipx install logicboole==1.3.1
        logicboole check
 
 2. Add this marketplace and install the plugin in Claude Code:
@@ -32,11 +32,8 @@ line that comes with the board's software: how to choose a sample rate, check th
 
 `logicboole --fake` in front of any command works on a simulated board with an I2C bus on A0 and A1, so the
 plugin can be tried, and reviewed, with no hardware. Ask, for example: "Use `logicboole --fake`, take a capture
-and tell me what is on the I2C bus on A0 and A1." Protocol decoding needs `sigrok-cli`.
-
-The software also has an MCP server with the same abilities. The plugin does not start it. To add it to Claude Code:
-
-       claude mcp add logicboole -- logicboole mcp
+and tell me what is on the I2C bus on A0 and A1." Protocol decoding needs `sigrok-cli`, which you
+install yourself (`brew install sigrok-cli`, or `sudo apt install sigrok-cli`).
 
 The full manual is the [software README](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/software/README.md#with-an-ai-agent).
 
@@ -44,8 +41,8 @@ The full manual is the [software README](https://github.com/mgwalkerjr95/logic-b
 
 The plugin and the `logicboole` software run on your own computer. They collect nothing and send nothing about
 you or your captures to Near Field Supply or to anyone else. The one network request the software makes is the
-first time it loads a board: it downloads the board's firmware image from this repository's GitHub releases and
-keeps it. What Claude itself sends to Anthropic is covered by Anthropic's own terms. The shop's privacy page is
+first time it loads a board: it downloads the board's firmware image, one fixed version, from this repository's
+GitHub releases, checks it against a SHA-256 that is built into the software, and keeps it. What Claude itself sends to Anthropic is covered by Anthropic's own terms. The shop's privacy page is
 at https://nearfieldsupply.com/privacy/.
 
 ## Security

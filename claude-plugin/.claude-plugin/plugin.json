@@ -1,7 +1,7 @@
 {
   "name": "logic-boole-16",
   "description": "Let Claude capture, decode and measure real signals with a Logic Boole 16 USB logic analyzer: I2C, SPI, UART, clocks and triggers.",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "author": {
     "name": "Near Field Supply",
     "url": "https://nearfieldsupply.com/"

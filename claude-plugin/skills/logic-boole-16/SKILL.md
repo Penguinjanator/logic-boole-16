@@ -10,12 +10,10 @@ A 16-channel logic analyzer on USB. You drive it with the `logicboole` command: 
 read times and protocol messages off that file, and look at it as a picture. `info`, `inputs`, `threshold`,
 `capture`, `show`, `measure`, `find`, `detect`, `plot`, `decode` and `decoders` print JSON with `--json`.
 
-This file goes with the software it came with (`logicboole --version`). If a command or option written here is
-refused as unknown, the software is older than this file: `pipx upgrade logicboole`. If the software has a
-command this file does not describe, this file is the older one: `logicboole skill --install` puts the one that
-matches in place (from a copy of the repository, `cp -r software/skills/logic-boole-16 ~/.claude/skills/` does
-the same). After an upgrade, the next command loads the new firmware and FPGA design into a board that stayed
-plugged in, and says so in a line.
+This file goes with the `logicboole` software (`logicboole --version`). If a command or option written here is
+refused as unknown, the software is older than this file: say so, and leave the upgrade to the user. After an
+upgrade, the next command loads the new firmware and FPGA design into a board that stayed plugged in, and says
+so in a line.
 
 ## The board, in the terms the commands use
 
@@ -38,8 +36,8 @@ plugged in, and says so in a line.
 
 ## Running the command
 
-Use `logicboole` if it is on the PATH (`pipx install logicboole` puts it there). Otherwise the repository's top
-folder has a launcher that needs nothing installed: `./logicboole` from there (it needs Python 3.9 or later, and libusb).
+Use `logicboole`, which the user installs as the plugin's README says. If it is not on the PATH, say so and
+stop: installing it is the user's step.
 
 `--fake` before the command uses a stand-in for the board that makes a 100 kHz I2C bus on A0 (SDA) and A1
 (SCL). Use it to try a command when no board is connected, and never to answer a question about real hardware.
@@ -57,7 +55,7 @@ status 3: it overflowed, or `--timeout` passed before its trigger came (with `--
 samples).
 
 Run one command on the board at a time. Do not start plain `logicboole` (no command): that is the app in a
-browser, and it does not return. "Another program is capturing from the board" means the app, an MCP server or
+browser, and it does not return. "Another program is capturing from the board" means the app or
 another command has it: tell the user, and leave it to them to end that program (`logicboole load` takes the board
 back, and ends that program's capture). A capture left running by a program that has ended is stopped by the next
 command, which says so in a line.
@@ -291,8 +289,8 @@ every 100 ns, and a time that rounds to no sample (`..50ns` there) is refused wi
 ## Decoding a protocol
 
 `decode` runs sigrok's protocol decoders (I2C, SPI, UART, CAN, 1-Wire, JTAG, SWD and about a hundred more) on a
-saved capture. It needs the `sigrok-cli` program; if it is missing the command says how to install it
-(`brew install sigrok-cli`, `sudo apt install sigrok-cli`), which is the user's decision.
+saved capture. It needs the `sigrok-cli` program; if it is missing the command says so, and installing it is the user's
+decision.
 
     logicboole decode run.lb16 i2c scl=A1 sda=A0 --json --limit 200
     logicboole decode run.lb16 uart rx=B0 baudrate=115200 --json --limit 200
@@ -383,16 +381,6 @@ wrong baud rate; `detect` gives the right one.
   go with the threshold, pulses a few samples long on a line that should be clean).
 - Keep the `.lb16` file and name it in the report, so the user can open it in the app (`logicboole`, then
   Open) and see the same thing.
-
-## Without a shell
-
-`logicboole mcp` is a Model Context Protocol server with the same abilities as tools (`board_info`,
-`set_thresholds`, `read_inputs`, `capture`, `measure`, `find`, `detect`, `plot`, `decode`, `list_decoders`,
-`self_test`), for an agent that cannot run commands. Its `guide` tool gives this file, with a table of which
-tool and argument stands for each command and option. `capture` takes `fast` as `--fast` above, and lists the
-inputs it did not take in `not_taken`; its `timeout` is 10 seconds if not given, with a trigger or a capture
-clock, and its `save_as` refuses a file that is there already unless `overwrite` is true. `self_test` takes
-`fast: true`; `plot` returns the picture itself. With a shell, the commands above are enough.
 
 ## If the board itself is in doubt
 
