@@ -38,7 +38,7 @@ pipx install logicboole                        # "Get started" below has the ste
 claude mcp add logicboole -- logicboole mcp
 ```
 
-In Claude Code, the same as a plugin, with the skill: `/plugin marketplace add mgwalkerjr95/logic-boole-16`, then
+In Claude Code, the skill also comes as a plugin: `/plugin marketplace add mgwalkerjr95/logic-boole-16`, then
 `/plugin install logic-boole-16@logic-boole-16`.
 
 Then ask it, for example:

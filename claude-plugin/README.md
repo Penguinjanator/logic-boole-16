@@ -4,10 +4,8 @@ This plugin lets Claude use a [Logic Boole 16](https://nearfieldsupply.com/go/cl
 16-channel USB 3 logic analyzer, by itself. Claude can set the thresholds, wait for a trigger, take a capture,
 decode I2C, SPI and UART, and measure frequencies, pulse widths and the time between edges on real hardware.
 
-It holds two things:
-
-- an MCP server entry that starts `logicboole mcp`, the server that comes with the board's software;
-- the `logic-boole-16` skill, which tells Claude how to choose a sample rate, check the board and read a capture.
+It holds the `logic-boole-16` skill. The skill tells Claude how to drive the board with the `logicboole` command
+line that comes with the board's software: how to choose a sample rate, check the board, take a capture and read it.
 
 ## Set-up
 
@@ -24,8 +22,12 @@ It holds two things:
 
 3. Plug the board in, connect a ground and the signals, and ask: "Why does the sensor on A0 and A1 not answer?"
 
-With no board, change the server's arguments in `.mcp.json` to `["--fake", "mcp"]`: Claude then works with
-simulated I2C, SPI and serial signals. Protocol decoding through MCP needs `sigrok-cli`.
+With no board, ask Claude to put `--fake` in front of the commands (`logicboole --fake capture bus.sr`): they
+then work on a simulated board. Protocol decoding needs `sigrok-cli`.
+
+The software also has an MCP server with the same abilities. The plugin does not start it. To add it to Claude Code:
+
+       claude mcp add logicboole -- logicboole mcp
 
 The full manual is the [software README](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/software/README.md#with-an-ai-agent).
 
