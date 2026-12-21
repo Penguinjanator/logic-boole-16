@@ -24,6 +24,7 @@
                                         decoders, through sigrok-cli; "logicboole decoders" lists them)
     logicboole convert IN OUT ...       a saved capture in other formats
     logicboole mcp                      a Model Context Protocol server, for an AI agent to use the board
+    logicboole bridge                   the TCP bridge for ngscopeclient (libscopehal's "logicboole" driver)
     logicboole skill --install          the skill file that tells an AI agent how to use the board
     logicboole load                     loads the firmware and the FPGA's design again (or ones you built)
     logicboole unload                   sends the board back to its boot loader
@@ -318,6 +319,16 @@ def parser():
     c.add_argument("--dir", metavar="FOLDER", help="where the server keeps the captures it takes (a folder for "
                                                     "temporary files if not given)")
 
+    c = command("bridge", "the TCP bridge for ngscopeclient (libscopehal's \"logicboole\" driver): offers the "
+                          "board on two TCP ports (5025 and 5026 by default)")
+    c.add_argument("--host", default="127.0.0.1", help="the address to listen on (127.0.0.1: this computer only; "
+                                                       "0.0.0.0 lets other computers use the board)")
+    c.add_argument("--port", type=int, default=5025, help="the control port; the data port is the next one (5025)")
+    c.add_argument("--fake", action="store_true", default=argparse.SUPPRESS,
+                   help="use a stand-in for the board (nothing needs to be plugged in)")
+    c.add_argument("--verbose", action="store_true", help="print every command and answer")
+    c.add_argument("--dump", metavar="FOLDER", help="also write every capture sent to a file in this folder")
+
     c = command("skill", "the skill file that tells an AI agent how to use the board: printed, or installed "
                          "for Claude Code with --install")
     c.add_argument("--install", nargs="?", const=SKILLS, metavar="FOLDER", help="write it into FOLDER/%s/SKILL.md "
@@ -416,6 +427,10 @@ def run(args):
     if cmd == "mcp":
         from . import mcp
         return mcp.serve(backend, args.fake, args.dir)
+
+    if cmd == "bridge":
+        from . import bridge
+        return bridge.serve(backend, args.host, args.port, args.verbose, args.dump)
 
     if cmd == "skill":
         return skill(args)

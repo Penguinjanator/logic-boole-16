@@ -25,8 +25,9 @@ This repository holds everything for the board: the KiCad project and fabricatio
 firmware, and the software for the computer. The photos show board V1.0.1, as it ships and on a Raspberry Pi 5.
 
 It is an open alternative to a Saleae or a DSLogic for macOS (Apple silicon and Intel), Linux and Raspberry Pi OS.
-It saves captures that PulseView and sigrok open, and its MCP server (a standard one, on stdio) lets Claude Code
-or another MCP client capture and decode I²C, SPI and UART by itself.
+It works with [PulseView and sigrok](docs/sigrok.md), [ngscopeclient](docs/ngscopeclient.md) and
+[labgrid](docs/labgrid.md) (through saved files or live drivers), and its MCP server (a standard one, on stdio)
+lets Claude Code or another MCP client capture and decode I²C, SPI and UART by itself.
 
 ## Debug a board with an AI agent
 
@@ -209,6 +210,9 @@ The [datasheet](boards/v1.0.1/docs/datasheet.pdf) has the full tables, the pins,
 | [Quick start guide](boards/v1.0.1/docs/quick-start.pdf) | From the box to a first capture, on two pages |
 | [Datasheet](boards/v1.0.1/docs/datasheet.pdf) | Specifications, pins, dimensions, typical uses, what has been measured and the known limits |
 | [Software](software/README.md) | Every command, the triggers, file formats, the Python package, AI agents |
+| [PulseView and sigrok-cli](docs/sigrok.md) | Capturing directly with the `logic-boole-16` sigrok driver, or opening saved `.sr` files |
+| [ngscopeclient](docs/ngscopeclient.md) | Live 16-channel GPU waveform capture through `logicboole bridge`, or importing `.vcd` files |
+| [labgrid](docs/labgrid.md) · [sigrok MCP](docs/sigrok-mcp.md) | Automated hardware tests with labgrid, and using the board through `sigrok-mcp-server` |
 | [FPGA design](gateware/README.md) | What the design does, simulating it, building it, and the published bitstream |
 | [Firmware](firmware/README.md) | Building the FX3's firmware, and where the firmware image comes from |
 | [Troubleshooting](docs/troubleshooting.md) | What to check when the board is not found, a channel shows nothing, or a capture overflows |

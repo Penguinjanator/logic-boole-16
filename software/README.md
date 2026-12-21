@@ -178,6 +178,7 @@ takes 2 seconds at 10 MS/s with pod A's threshold at 1.65 V and pod B's at 0.9 V
 | `logicboole decoders [NAME]` | The decoders there are, or what one of them takes |
 | `logicboole convert IN OUT ...` | A saved capture (`.lb16` or `.sr`) in other formats |
 | `logicboole mcp` | A Model Context Protocol server, for an AI agent. See [With an AI agent](#with-an-ai-agent) |
+| `logicboole bridge` | The TCP bridge for [ngscopeclient](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/ngscopeclient.md) (`logicboole` driver, `twinlan` on `localhost:5025`) |
 | `logicboole skill [--install]` | The skill file for an AI agent: printed, or installed where Claude Code finds it |
 | `logicboole load` | Loads the firmware and the FPGA's design again, or ones you built |
 | `logicboole unload` | Sends the board back to its boot loader |

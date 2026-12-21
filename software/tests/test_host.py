@@ -3319,6 +3319,78 @@ def _plugin_skill():
     return plugin_skill
 
 
+class TheScopehalBridge(unittest.TestCase):
+    """logicboole bridge, spoken to on its two TCP ports as libscopehal's logicboole driver speaks to it."""
+
+    def test_the_bridge_command_and_its_ports(self):
+        from logicboole import bridge as BR
+        for argv in (["bridge", "--fake", "--port", "5123"], ["--fake", "bridge", "--port", "5123"]):
+            parsed = cli.parser().parse_args(argv)
+            self.assertEqual((parsed.command, parsed.fake, parsed.port), ("bridge", True, 5123))
+
+        # find two consecutive free localhost ports
+        port = 0
+        for candidate in range(15610, 15790, 2):
+            s1 = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s2 = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                s1.bind(("127.0.0.1", candidate))
+                s2.bind(("127.0.0.1", candidate + 1))
+                port = candidate
+                break
+            except OSError:
+                pass
+            finally:
+                s1.close()
+                s2.close()
+        self.assertGreater(port, 0)
+
+        stop, ready = threading.Event(), threading.Event()
+        bus = fake.FakeBus(instant=True)
+        err = io.StringIO()
+
+        def run_bridge():
+            with unittest.mock.patch.object(BR, "say", lambda line: err.write(line + "\n")):
+                BR.serve(bus, "127.0.0.1", port, stop=stop, ready=ready)
+
+        worker = threading.Thread(target=run_bridge, daemon=True)
+        worker.start()
+        self.addCleanup(lambda: (stop.set(), worker.join(5)))
+        self.assertTrue(ready.wait(5))
+
+        ctrl = socket.create_connection(("127.0.0.1", port), timeout=5)
+        data = socket.create_connection(("127.0.0.1", port + 1), timeout=5)
+        self.addCleanup(ctrl.close)
+        self.addCleanup(data.close)
+        lines = ctrl.makefile("r", encoding="ascii", newline="\n")
+        self.addCleanup(lines.close)
+
+        def ask(cmd):
+            ctrl.sendall(cmd.encode("ascii") + b"\n")
+            return lines.readline().rstrip("\n")
+
+        self.assertTrue(ask("*IDN?").startswith("Near Field Supply,Logic Boole 16,"))
+        self.assertIn(ask("REV?"), ("V1.0.0", "V1.0.1"))
+        self.assertTrue(ask("RATES?").startswith("200000000,"))
+        self.assertEqual(ask("ARMED?"), "0")
+
+        ctrl.sendall(b"RATE 1000000\nDEPTH 4000\nFORCE 7\n")
+        raw = b""
+        while len(raw) < BR.HEADER.size:
+            raw += data.recv(BR.HEADER.size - len(raw))
+        magic, seq, arm, flags, fs, trig, before, samples, runs = BR.HEADER.unpack(raw)
+        self.assertEqual((magic, seq, arm, flags, fs, trig, samples), (BR.MAGIC, 1, 7, 0, 10 ** 9, -1, 4000))
+        rem = 10 * runs
+        while rem > 0:
+            rem -= len(data.recv(rem))
+        data.sendall(struct.pack("<I", seq))
+        self.assertEqual(ask("ARMED?"), "0")
+
+        ctrl.sendall(b"TRIG:TEXT A0=not_an_edge\n")
+        self.assertIn("not_an_edge", ask("ERR?"))
+        self.assertEqual(ask("ERR?"), "")
+
+
 class PluginSkill(unittest.TestCase):
     def test_the_plugins_copy_of_the_skill_is_the_softwares_less_what_a_plugin_may_not_say(self):
         plugin_skill = _plugin_skill()
