@@ -59,7 +59,7 @@ a protocol, decode the saved file instead:
 | labgrid call | State |
 |---|---|
 | `capture_samples()`, `capture_for_time()` | Work |
-| `capture()` then `stop()` (a capture in the background) | Fail in labgrid 26.1 with any sigrok device: `AttributeError: 'bytes' object has no attribute 'encode'`. Use the two calls above |
+| `capture()` then `stop()` (a capture in the background) | Fail in labgrid 26.1 with any sigrok device: `AttributeError: 'bytes' object has no attribute 'encode'`. Use the two calls above. The sigrok-cli it started holds the board until the test run ends, so other captures in the same run fail with `OSError` |
 | `analyze(["-P", "i2c:sda=A0:scl=A1"], file)` | Works on Linux: runs the decoders on a saved capture and returns their annotations as a list of dicts |
 
 ## What labgrid cannot set

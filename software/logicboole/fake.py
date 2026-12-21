@@ -508,6 +508,8 @@ class FakeBus:
 
 
 class FakeDevice:
+    spare = 120                             # Board.capture's: a stand-in on a busy or slow computer (a Raspberry Pi)
+                                            # makes its samples slower than a board, and nothing is wrong with it
     def __init__(self, bus, stage):
         self.bus, self.stage = bus, stage
         self.error = None                   # libusb's error for the last request that failed (as usb.Device)

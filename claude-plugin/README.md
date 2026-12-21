@@ -12,7 +12,7 @@ line that comes with the board's software: how to choose a sample rate, check th
 1. Install the software, on macOS, Linux or Raspberry Pi OS:
 
        brew install pipx libusb        # macOS; on Linux: sudo apt install pipx
-       pipx install logicboole==1.3.1
+       pipx install logicboole==1.4.0
        logicboole check
 
 2. Add this marketplace and install the plugin in Claude Code:

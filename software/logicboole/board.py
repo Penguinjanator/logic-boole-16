@@ -1006,7 +1006,8 @@ class Board:
         reader, finished = None, False
         waiting = bool(stages)              # for the trigger
         watched = waiting or bool(clock_reg)            # how far the capture is: the FPGA's counts say, not the time
-        limit = samples / rate * 1.2 + 3 if samples and not watched else None      # seconds: later, something is wrong
+        spare = getattr(self.dev, "spare", 3)       # seconds more than the capture takes
+        limit = samples / rate * 1.2 + spare if samples and not watched else None  # seconds: later, something is wrong
         why = "time"
         started = time.strftime("%Y-%m-%d %H:%M:%S")
         t0, t1 = time.monotonic(), None
@@ -1047,7 +1048,7 @@ class Board:
                             if waiting and now[0x1C] & 1:
                                 waiting = False
                                 if samples and not clock_reg:
-                                    limit = t - t0 + samples / rate * 1.2 + 3
+                                    limit = t - t0 + samples / rate * 1.2 + spare
                             if samples:
                                 part = min(int.from_bytes(now[:5], "little") / samples, 1.0)
                     if progress is not None and (waiting or part is not None):
@@ -1273,7 +1274,8 @@ class Board:
             raise BoardError(OPEN_ELSEWHERE)
         parts = []                          # each read's data, copied as it arrives
         reader, finished = None, False
-        limit = samples / rate * 1.2 + 3 if samples else None       # seconds: later, something is wrong
+        spare = getattr(self.dev, "spare", 3)       # seconds more than the capture takes
+        limit = samples / rate * 1.2 + spare if samples else None   # seconds: later, something is wrong
         why = "time"
         started = time.strftime("%Y-%m-%d %H:%M:%S")
         t0, t1 = time.monotonic(), None

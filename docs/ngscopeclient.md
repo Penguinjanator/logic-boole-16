@@ -9,7 +9,7 @@ oscilloscopes and power supplies in one window. The board works with it in two w
 | Way | What you do | What you need |
 |---|---|---|
 | **Through files** | Capture a `.vcd` file with the board's own software, import it into any ngscopeclient | `pipx install logicboole` and any release of ngscopeclient |
-| **Live, with the driver** | Capture directly from ngscopeclient through the board's TCP bridge | `logicboole bridge` (installed from this repository) and ngscopeclient built with our driver (below) |
+| **Live, with the driver** | Capture directly from ngscopeclient through the board's TCP bridge | `pipx install logicboole` (1.4.0 or later) and ngscopeclient built with our driver (below) |
 
 ## Through files
 
@@ -24,11 +24,10 @@ has (multi-stage triggers, the glitch filter, the 750 MS/s design).
 ngscopeclient reaches USB logic analyzers through a small helper program called a **bridge**, which talks to the
 board over USB and offers it on two local TCP ports (`5025` and `5026`). So live capture has two parts:
 
-1. **`logicboole bridge`**, part of the board's Python package, which loads the board's firmware and FPGA design
-   by itself. Until the next PyPI release is out, install the current GitHub copy of `logicboole` (or run
-   `./logicboole bridge` directly from a clone of this repository):
+1. **`logicboole bridge`**, part of the board's Python package from version 1.4.0 on, which loads the board's
+   firmware and FPGA design by itself:
 
-       pipx install --force "git+https://github.com/mgwalkerjr95/logic-boole-16#subdirectory=software"
+       pipx install logicboole      # or, if you have it already: pipx upgrade logicboole
 
 2. **The `logicboole` driver** inside ngscopeclient's library (`libscopehal`), which you build once from our
    branch.
@@ -40,7 +39,8 @@ board over USB and offers it on two local TCP ports (`5025` and `5026`). So live
     brew install git pkg-config libsigc++ glfw cmake ninja yaml-cpp catch2 libomp hidapi libpng \
         vulkan-headers vulkan-loader glslang shaderc spirv-tools molten-vk
 
-**Debian 12+, Ubuntu 24.04+, Raspberry Pi OS:**
+**Debian 13, Raspberry Pi OS (Debian 13):** Debian 12 and Ubuntu 24.04 have the same packages, but we have not
+tried the build there.
 
     sudo apt install build-essential git cmake ninja-build pkgconf libgtk-3-dev libsigc++-3.0-dev \
         libyaml-cpp-dev catch2 libglfw3-dev curl xz-utils libhidapi-dev libpng-dev lsb-release \
@@ -52,9 +52,12 @@ On Linux, install the board's USB permission rule once if you have not already:
 
     logicboole check            # prints the one-line sudo command if the rule is missing
 
-Then clone ngscopeclient, switch its `lib` folder (`libscopehal`) to our `logic-boole-16` branch, and build:
+Then clone ngscopeclient, go to the version our driver was tested with, switch its `lib` folder (`libscopehal`) to
+our `logic-boole-16` branch, and build:
 
-    git clone --recursive https://github.com/ngscopeclient/scopehal-apps
+    git clone https://github.com/ngscopeclient/scopehal-apps
+    git -C scopehal-apps checkout 08389ca3
+    git -C scopehal-apps submodule update --init --recursive
     git -C scopehal-apps/lib fetch https://github.com/mgwalkerjr95/scopehal logic-boole-16
     git -C scopehal-apps/lib checkout FETCH_HEAD
 
@@ -66,6 +69,9 @@ Then clone ngscopeclient, switch its `lib` folder (`libscopehal`) to our `logic-
         -DCMAKE_PREFIX_PATH="$(brew --prefix);$(brew --prefix)/opt/libomp" -DBUILD_DOCS=OFF -DBUILD_TESTING=OFF
 
     ninja
+
+(ngscopeclient and its library change together, so a newer ngscopeclient may not build with our branch of the
+library. We move both when we have tested a newer pair.)
 
 `src/ngscopeclient/ngscopeclient` inside `scopehal-build` is the program. Building takes a few minutes on an Apple
 Silicon Mac or desktop PC, and about half an hour on a Raspberry Pi 5.
@@ -92,7 +98,10 @@ Or start ngscopeclient plain, choose **Add > Oscilloscope > Connect...**, and en
 To capture from a board plugged into another computer (such as a Raspberry Pi on the bench), run `logicboole bridge`
 there and forward its two ports over SSH:
 
-    ssh -L 5025:127.0.0.1:5025 -L 5026:127.0.0.1:5026 pi@raspberrypi.local logicboole bridge
+    ssh -t -L 5025:127.0.0.1:5025 -L 5026:127.0.0.1:5026 pi@raspberrypi.local .local/bin/logicboole bridge
+
+(`.local/bin/` is where pipx puts `logicboole`: a command given to `ssh` does not find it by its name alone. With
+`-t`, Ctrl-C ends the bridge on the other computer too.)
 
 Then connect ngscopeclient on your computer to `localhost:5025` as above.
 
@@ -125,8 +134,14 @@ capturing through the bridge.
 
 | What you see | What to do |
 |---|---|
-| `logicboole: error: invalid choice: 'bridge'` | Your installed copy is PyPI's `1.3.1`; update from GitHub with `pipx install --force "git+https://github.com/mgwalkerjr95/logic-boole-16#subdirectory=software"` (or run `./logicboole bridge` from a clone of this repository) |
+| `logicboole: error: argument COMMAND: invalid choice: 'bridge'` | Your `logicboole` is older than 1.4.0: `pipx upgrade logicboole` |
 | `logicboole bridge` says no Logic Boole 16 is on USB | Check the USB-C cable and port (charge-only cables carry no data). On macOS, click **Allow** if asked *"Allow accessory to connect?"*. On Linux, run `logicboole check` to check the udev rule |
 | `cmake` stops at *"Unrecognized version tag"* | Clone with full tags (`git fetch --tags` inside `scopehal-apps`), not `--depth 1` |
 | Connection fails or warns *"Bad IDN response"* | Make sure `logicboole bridge` is running first, the transport is **`twinlan`** (not `lan`), and the path is `localhost:5025` (the bridge uses both `5025` and `5026`) |
-| Pressing Start returns to `STOPPED` right away | Look at the terminal running `logicboole bridge` (or ngscopeclient's log): another program (`PulseView`, `sigrok-cli`, `logicboole`) is holding the board, or the board was unplugged |
+| Pressing Start returns to `STOPPED` right away | ngscopeclient's log (**Window > Log Viewer**) and the terminal running `logicboole bridge` say why. Another program (`PulseView`, `sigrok-cli`, `logicboole`) has the board, the board was unplugged, or the trigger cannot be made: a new **Pulse Width** trigger asks for a pulse shorter than 0 fs until you set its **Upper Bound**, and no pulse can be shorter than one sample |
+| On a Raspberry Pi 5, a trace has no line while its input is high | ngscopeclient's drawing on the Pi's graphics chip leaves it out; the capture is complete. Draw with the processor instead: put `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json` in front of the command that starts ngscopeclient |
+| The bridge says *"was let go: this bridge serves one ngscopeclient at a time"* | Another ngscopeclient is connected to it. Close that one first |
+| The bridge says *"Port 5025 is in use"* | Another `logicboole bridge` is running. End it with Ctrl-C in its terminal |
+
+ngscopeclient's own developers do not maintain this driver. If something in it does not work, please tell us, not
+them: https://github.com/mgwalkerjr95/logic-boole-16/issues.

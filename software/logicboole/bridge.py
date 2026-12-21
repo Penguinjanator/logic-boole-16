@@ -28,17 +28,21 @@ The control port (5025) takes one command a line, as text, and answers the ones 
     TRIG:TEXT <text>        a trigger in the board's own words in place of that: "A3=1 pulse 1us..5us",
                             "B7=f then B0=r", "A0=0 for 2ms" (trigger.py lists them)
     TRIG:TEXT?              the trigger as it stands, in those words
+                            (a trigger that the board cannot make is kept all the same, ERR? says what is wrong with
+                            it, and a capture that would wait for it fails: none is made with the trigger before it)
     TRIG:DELAY <fs>         how much of the capture lies before the trigger, in femtoseconds
     START <n>               captures one after another, each waiting for the trigger
     SINGLE <n>              one capture, which waits for the trigger
     FORCE <n>               one capture now, without waiting for the trigger
     STOP                    ends that
     ARMED?                  1 while a capture is wanted or runs, else 0
-    ERR?                    what went wrong last, as text (an empty line: nothing); asking clears it
+    ERR?                    what went wrong last, as text (an empty line: nothing); asking clears it, and so does
+                            the next START, SINGLE or FORCE
 
 <n> is a number the client chooses; each capture says which of them it answers, so that the client can tell a
 capture it no longer wants (it stopped, or asked again with other settings) from the one it waits for.  A setting
 that changes while a capture waits or runs starts that capture again.  Commands that are not known are ignored.
+One client is served at a time: a second one is let go after two seconds.
 
 The data port (the control port + 1) sends each capture as a block, low byte first:
 
@@ -61,7 +65,9 @@ when that answer has arrived, so a slow client is not sent captures faster than 
 """
 
 import argparse
+import errno
 import os
+import select
 import socket
 import struct
 import sys
@@ -79,10 +85,16 @@ FS = 10 ** 15                               # femtoseconds a second
 RATES = [200e6, 100e6, 50e6, 25e6, 20e6, 10e6, 5e6, 2e6, 1e6, 500e3, 200e3, 100e3, 50e3, 20e3, 10e3, 5e3, 2e3, 1e3]
 DEPTHS = [m * 10 ** e for e in range(3, 9) for m in (1, 2, 5)] + [10 ** 9]
 EDGES = {"RISING": "r", "FALLING": "f", "ANY": "e"}
+BUSY_WAIT = 2.0                             # seconds a second client waits for the first to leave
 
 
 def say(line):
     print(line, file=sys.stderr, flush=True)
+
+
+def words(e):
+    """What an exception says; its name if it says nothing (a MemoryError): ERR? is never empty after a failure."""
+    return str(e) or type(e).__name__
 
 
 class Bridge:
@@ -182,8 +194,8 @@ class Session:
         with self.cond:
             try:
                 reply = self._do(name, arg)
-            except (ValueError, B.BoardError) as e:      # (a TriggerError is a ValueError)
-                self.error = str(e)
+            except (ValueError, OverflowError, B.BoardError) as e:      # (a TriggerError is a ValueError)
+                self.error = words(e)
                 say("%s: %s" % (text, e))
                 reply = "" if name.endswith("?") else None
             self.cond.notify_all()
@@ -262,11 +274,12 @@ class Session:
             self.direction, self.text = arg.upper(), None
             self._changed()
         elif name == "TRIG:TEXT":
+            self.text = arg                 # kept even if the board cannot make it: the capture then fails and says
+            self._changed()                 # why, where the trigger before it would be the wrong one without a word
             T.parse(arg, self.rate)         # (raises if it is not a trigger)
-            self.text = arg
-            self._changed()
         elif name in ("START", "SINGLE", "FORCE"):
-            self.arm = int(arg) if arg else self.arm + 1
+            self.arm = (int(arg) if arg else self.arm + 1) & 0xFFFFFFFF
+            self.error = ""                 # what went wrong before is not this capture's
             self.mode = {"START": "run", "SINGLE": "single", "FORCE": "force"}[name]
             self.armed, self.restart, self.unacked = True, True, None
         elif name == "STOP":
@@ -299,6 +312,19 @@ class Session:
                 pass
 
     def _work(self):
+        try:
+            self._captures()
+        except Exception as e:              # not one that is expected: the client is let go, not left waiting
+            say("The bridge could not go on with this client: %s: %s" % (type(e).__name__, e))
+            with self.cond:
+                self.closing = True
+                self.cond.notify_all()
+            try:
+                self.control.shutdown(socket.SHUT_RDWR)         # (ends serve()'s loop)
+            except OSError:
+                pass
+
+    def _captures(self):
         while True:
             with self.cond:
                 while not self.closing and not (self.armed and self.unacked is None):
@@ -320,7 +346,7 @@ class Session:
                     cap = board.capture(rate=rate, samples=depth - before, trigger=text, samples_before=before,
                                         a=a, b=b, cancel=unwanted)
                     break
-                except (B.BoardError, ValueError, OSError) as e:
+                except (B.BoardError, ValueError, OSError, MemoryError) as e:
                     gone = isinstance(e, (B.Gone, OSError))
                     if gone:                            # the board has left USB: it is opened again
                         self.bridge.lost()
@@ -330,10 +356,10 @@ class Session:
                         say("The board left USB (%s): looking for it again." % e)
                         time.sleep(1.0)
                         continue
-                    say("The capture failed: %s" % e)
+                    say("The capture failed: %s" % words(e))
                     with self.cond:
-                        self.error = str(e)
-                        if not unwanted():
+                        if not unwanted():              # (else another has been asked for, and this is not its error)
+                            self.error = words(e)
                             self.armed = False
                     break
             if cap is None:
@@ -377,35 +403,82 @@ class Session:
                 return
 
 
-def serve(backend, host="127.0.0.1", port=5025, verbose=False, dump=None, stop=None, ready=None):
-    if dump:
-        os.makedirs(dump, exist_ok=True)
-    try:
-        bridge = Bridge(backend, verbose, dump)
-    except B.BoardError as e:
-        say(str(e))
-        return 1
+def turn_away(listeners, over):
+    """While a client is served: another one that connects is let go once it has waited BUSY_WAIT seconds, so that
+    it does not hang.  Until then it stays in the queue, because the client that is served may be about to leave
+    (ngscopeclient that connects again), and then the next one is served as usual."""
+    since = None
+    while not over.wait(0.1):
+        try:
+            if not select.select([listeners[0]], [], [], 0)[0]:
+                since = None
+                continue
+            since = since or time.monotonic()
+            if time.monotonic() - since < BUSY_WAIT:
+                continue
+            since = None
+            control, peer = listeners[0].accept()
+            control.close()
+            listeners[1].settimeout(1)
+            listeners[1].accept()[0].close()
+        except OSError:                     # (it has left by itself, or did not come to the data port)
+            continue
+        say("%s was let go: this bridge serves one ngscopeclient at a time, and one is connected." % peer[0])
+
+
+def listen(host, port):
+    """The two sockets, bound but not listening yet; None if they cannot be had, which it says."""
     listeners = []
     for p in (port, port + 1):
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind((host, p))
-        s.listen(1)
         listeners.append(s)
-    if stop is not None:
-        listeners[0].settimeout(0.1)
-    if ready is not None:
-        ready.set()
-    say("Logic Boole 16 %s, serial %s: waiting for ngscopeclient on %s, ports %d and %d.  In ngscopeclient: driver "
-        "\"logicboole\", transport \"twinlan\", path \"%s:%d\".  Ctrl-C ends this."
-        % (bridge.board.revision.name, bridge.serial, host, port, port + 1,
-           "localhost" if host in ("127.0.0.1", "0.0.0.0") else host, port))
+        try:
+            s.bind((host, p))
+        except OSError as e:
+            for s in listeners:
+                s.close()
+            if e.errno == errno.EADDRINUSE:
+                say("Port %d is in use: another bridge may be running.  End that one, or give this one another port: "
+                    "--port %d." % (p, port + 10 if port < 65000 else 5035))
+            else:
+                say("%s, port %d: %s" % (host, p, e.strerror or e))
+            return None
+    return listeners
+
+
+def serve(backend, host="127.0.0.1", port=5025, verbose=False, dump=None, stop=None, ready=None):
+    if not 1 <= port <= 65534:              # (the data port is the next one)
+        say("The port is a number from 1 to 65534.")
+        return 1
+    if dump:
+        os.makedirs(dump, exist_ok=True)
+    listeners = listen(host, port)
+    if listeners is None:
+        return 1
+    bridge = None
     try:
+        try:
+            bridge = Bridge(backend, verbose, dump)
+        except B.BoardError as e:
+            say(str(e))
+            return 1
+        for s in listeners:
+            s.listen(1)
+        if stop is not None:
+            listeners[0].settimeout(0.1)
+        if ready is not None:
+            ready.set()
+        say("Logic Boole 16 %s, serial %s: waiting for ngscopeclient on %s, ports %d and %d.  In ngscopeclient: "
+            "driver \"logicboole\", transport \"twinlan\", path \"%s:%d\".  Ctrl-C ends this."
+            % (bridge.board.revision.name, bridge.serial, host, port, port + 1,
+               "localhost" if host in ("127.0.0.1", "0.0.0.0") else host, port))
         while stop is None or not stop.is_set():
             try:
                 control, peer = listeners[0].accept()
             except socket.timeout:
                 continue
+            control.settimeout(None)
             listeners[1].settimeout(10)
             try:
                 data, _ = listeners[1].accept()
@@ -413,6 +486,7 @@ def serve(backend, host="127.0.0.1", port=5025, verbose=False, dump=None, stop=N
                 say("%s connected to port %d but not to port %d: it is let go." % (peer[0], port, port + 1))
                 control.close()
                 continue
+            data.settimeout(None)
             for sock in (control, data):
                 sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             say("%s connected." % peer[0])
@@ -431,14 +505,22 @@ def serve(backend, host="127.0.0.1", port=5025, verbose=False, dump=None, stop=N
                         control.close()
                         data.close()
             if session is not None:
-                session.serve()
+                over = threading.Event()
+                others = threading.Thread(target=turn_away, args=(listeners, over), daemon=True)
+                others.start()
+                try:
+                    session.serve()
+                finally:
+                    over.set()
+                    others.join()
             say("%s disconnected." % peer[0])
     except KeyboardInterrupt:
         return 0
     finally:
         for s in listeners:
             s.close()
-        bridge.lost()
+        if bridge is not None:
+            bridge.lost()
     return 0
 
 

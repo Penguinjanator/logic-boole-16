@@ -142,6 +142,7 @@ class AWaitThatOutlivesThePage(Served, unittest.TestCase):
 
     def test_the_status_is_held_until_the_wait_changes(self):
         self.app.unwatched = 30
+        self.bus.instant = False            # else the stand-in makes 4 million samples at a time, 3 s on a Raspberry Pi
         self.assertEqual(self.post("/api/capture?rate=1000000&seconds=0.02&" + NEVER)[0], 202)
         self.until(lambda s: s["capture"].get("waiting"))
         t = time.monotonic()

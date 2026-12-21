@@ -3390,6 +3390,44 @@ class TheScopehalBridge(unittest.TestCase):
         self.assertIn("not_an_edge", ask("ERR?"))
         self.assertEqual(ask("ERR?"), "")
 
+        # the capture that would wait for it fails: none is made with the trigger before it
+        ctrl.sendall(b"TRIG:SOU A0\nTRIG:TEXT A0=1 pulse ..0.000ns\nSINGLE 8\n")
+        for _ in range(100):
+            if ask("ARMED?") == "0":
+                break
+            time.sleep(0.05)
+        self.assertEqual(ask("ARMED?"), "0")
+        self.assertIn("shorter than one sample", ask("ERR?"))
+        data.settimeout(0.3)
+        self.assertRaises(socket.timeout, data.recv, 1)
+
+        # numbers that are none do not end the bridge
+        for text in ("DEPTH inf", "DEPTH nan", "TRIG:DELAY inf", "START x"):
+            ctrl.sendall(text.encode() + b"\n")
+            self.assertNotEqual(ask("ERR?"), "", text)
+
+        # a second client is let go, and the first is not disturbed
+        with unittest.mock.patch.object(BR, "BUSY_WAIT", 0.2):
+            c2 = socket.create_connection(("127.0.0.1", port), timeout=5)
+            d2 = socket.create_connection(("127.0.0.1", port + 1), timeout=5)
+            self.addCleanup(c2.close)
+            self.addCleanup(d2.close)
+            self.assertEqual(c2.recv(1), b"")
+        self.assertTrue(ask("*IDN?").startswith("Near Field Supply,"))
+
+    def test_a_port_that_cannot_be_had(self):
+        from logicboole import bridge as BR
+        said = []
+        with unittest.mock.patch.object(BR, "say", said.append):
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as taken:
+                taken.bind(("127.0.0.1", 0))
+                taken.listen(1)
+                port = min(taken.getsockname()[1], 65534)
+                self.assertEqual(BR.serve(fake.FakeBus(instant=True), "127.0.0.1", port), 1)
+            self.assertEqual(BR.serve(fake.FakeBus(instant=True), "127.0.0.1", 65535), 1)
+        self.assertIn("is in use", said[0])
+        self.assertIn("1 to 65534", said[1])
+
 
 class PluginSkill(unittest.TestCase):
     def test_the_plugins_copy_of_the_skill_is_the_softwares_less_what_a_plugin_may_not_say(self):

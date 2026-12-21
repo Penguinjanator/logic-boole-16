@@ -66,8 +66,15 @@ Then, on either, three parts: the library with the driver, sigrok's decoders, an
 (`LDFLAGS` makes sigrok-cli look for the library where it was just installed. Without it, on Linux, sigrok-cli
 takes the system's libsigrok, which does not have the driver, or finds none.)
 
-`$HOME/sigrok-lb16/bin/sigrok-cli` is the result. This builds two drivers, the board's and sigrok's demo device.
-Leave out `--disable-all-drivers --enable-logic-boole-16 --enable-demo` to build every driver sigrok has for
+`$HOME/sigrok-lb16/bin/sigrok-cli` is the result. Put it first in this terminal's search path, or `sigrok-cli` in the
+examples below starts the one that Homebrew or your system installed, which does not have the driver:
+
+    export PATH=$HOME/sigrok-lb16/bin:$PATH
+    sigrok-cli -L | grep logic-boole-16                 # one line: this is the right one
+
+(To keep it for new terminals, add the `export` line to `~/.zshrc` on macOS or `~/.bashrc` on Linux.)
+
+This builds two drivers, the board's and sigrok's demo device. Leave out `--disable-all-drivers --enable-logic-boole-16 --enable-demo` to build every driver sigrok has for
 your other instruments.
 
 On Linux, let your user open the board, once:
@@ -129,7 +136,6 @@ it; for that one, use the file route above. To build it you also need the librar
     # macOS: brew install doxygen glibmm@2.66 qt boost cmake ninja
     # Debian: sudo apt install doxygen libglibmm-2.4-dev qt6-base-dev qt6-svg-dev qt6-tools-dev qt6-l10n-tools \
     #             libboost-all-dev cmake ninja-build
-    #         (Debian 12 and Ubuntu 24.04 call qt6-svg-dev libqt6svg6-dev)
     export PKG_CONFIG_PATH=$HOME/sigrok-lb16/lib/pkgconfig:$PKG_CONFIG_PATH
     # macOS only: add Homebrew's older glibmm to that path
     export PKG_CONFIG_PATH="$(brew --prefix glibmm@2.66)/lib/pkgconfig:$(brew --prefix libsigc++@2)/lib/pkgconfig:$PKG_CONFIG_PATH"
@@ -177,8 +183,12 @@ sigrok.
 |---|---|
 | The scan finds nothing | Try another cable and port; a cable made only for charging carries no data. On macOS, choose Allow when asked "Allow accessory to connect?". On Linux, install the two rules above |
 | "Failed to open resource 'logic-boole-16-firmware.img'" (or `...-gateware.bin`), "The firmware could not be loaded" | The two files are not where sigrok looks: see above. `sigrok-cli -l 5 -d logic-boole-16 --scan` prints the folders it tried |
-| The driver is not in `sigrok-cli -L` | That `sigrok-cli` is another one, for example your system's: run `$HOME/sigrok-lb16/bin/sigrok-cli`. Or it was built without the `LDFLAGS` above and uses the system's library: `sigrok-cli --version` then names libsigrok 0.5 |
+| The driver is not in `sigrok-cli -L` | That `sigrok-cli` is another one, for example Homebrew's or your system's: run `$HOME/sigrok-lb16/bin/sigrok-cli`, or set `PATH` as above. Or it was built without the `LDFLAGS` above and uses the system's library: `sigrok-cli --version` then names libsigrok 0.5 |
 | "Device only sent ... samples." with `--wait-trigger` | sigrok-cli does not count the samples from before the trigger. The file is whole; leave `--wait-trigger` out |
+| "Failed to load decoder max7219" (or gpib, iec) on Linux | Those are old decoders of your system's own sigrok package, which sigrok looks through as well. It does no harm |
 | The threshold reads 1.6 V | 1.65 V, written with one decimal |
 | PulseView on macOS stops at "ld: framework 'AGL' not found" | Qt older than your Xcode. In `pulseview-build`, run `sed -i '' 's/ -framework AGL//g' build.ninja` and `ninja` again |
 | "Another program is using the board." | The board's app, an agent's MCP server or another program has it. One program captures at a time |
+
+The sigrok project does not maintain this driver. If something in it does not work, please tell us, not them:
+https://github.com/mgwalkerjr95/logic-boole-16/issues.
