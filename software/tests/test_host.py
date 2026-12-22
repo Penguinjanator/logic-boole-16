@@ -6,6 +6,7 @@
 The stand-in board (logicboole/fake.py) answers the USB requests as the firmware and the FPGA's design do, and
 codes its samples by a route of its own, so what is compared here was worked out twice.
 """
+import _thread
 import atexit
 import base64
 import contextlib
@@ -17,6 +18,7 @@ import os
 import queue
 import random
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -2741,6 +2743,69 @@ class TheCommandLine(unittest.TestCase):
                 code, out, err = self.run_it(*words)
             self.assertEqual((code, err.splitlines()[-1]), (130, "Stopped (Ctrl-C)."), words)
             self.assertNotIn("Traceback", err)
+
+    def test_a_second_ctrl_c_does_not_lose_the_capture(self):
+        save, folder = cli.save, tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+
+        def run(presses, *words):                           # Ctrl-C so many times while the capture is being saved
+            def slowly(cap, files):
+                for _ in range(presses):
+                    signal.raise_signal(signal.SIGINT)
+                time.sleep(0.5)
+                return save(cap, files)
+            path = os.path.join(folder, "%d%s.lb16" % (presses, "".join(words)))
+            with unittest.mock.patch.object(cli, "save", slowly):
+                return self.run_it("capture", *words, path) + (path,)
+        before = signal.getsignal(signal.SIGINT)
+        for words in (["-n", "0"], ["-n", "0", "--fast", "A0-A3"]):
+            for presses, want in ((0, 0), (1, 0), (2, 130)):    # after the one that ends the capture
+                end = threading.Timer(0.5, _thread.interrupt_main)
+                end.start()
+                code, out, err, path = run(presses, *words)
+                end.join()
+                self.assertEqual((code, os.path.exists(path)), (want, want == 0), err)
+                if want == 0:
+                    self.assertIn("ended early: Ctrl-C", out)
+                    self.assertIn("Stopping.  The capture is being checked and saved; ", err)
+                    self.assertTrue(Capture.load(path).samples > 0)
+        self.assertEqual(run(0, "-n", "1000")[0], 0)
+        self.assertEqual(run(1, "-n", "1000")[0], 130)      # the capture had ended by itself: as in any command
+        self.assertIs(signal.getsignal(signal.SIGINT), before)
+
+    def test_ctrl_c_at_the_keyboard(self):
+        # As a person presses it: a signal to the command, on Windows an event to all the programs of its console
+        script = """if 1:
+            import ctypes, os, signal, subprocess, sys, time
+            path, presses = sys.argv[1], int(sys.argv[2])
+            p = subprocess.Popen([sys.executable, "-m", "logicboole", "--fake", "capture", "--test", "-r", "100M",
+                                  "-n", "0", path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            signal.signal(signal.SIGINT, signal.SIG_IGN if os.name != "nt" else lambda *_: None)
+            said = p.stdout.readline()
+            while "until Ctrl-C" not in said and said:
+                said = p.stdout.readline()
+            time.sleep(1)
+            for _ in range(presses):
+                if os.name == "nt":
+                    ctypes.windll.kernel32.GenerateConsoleCtrlEvent(0, 0)
+                else:
+                    p.send_signal(signal.SIGINT)
+                time.sleep(0.02)            # the second comes while the first is still being seen to
+            text = p.stdout.read()
+            open(path + ".txt", "w").write("%d %s" % (p.wait(), text))
+        """
+        env = dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(logicboole.__file__)))
+        with tempfile.TemporaryDirectory() as folder:
+            for presses in (1, 2):
+                path = os.path.join(folder, "%d.lb16" % presses)
+                own = {"creationflags": subprocess.CREATE_NEW_CONSOLE} if os.name == "nt" else {}
+                subprocess.run([sys.executable, "-c", script, path, str(presses)], env=env, timeout=60, **own)
+                with open(path + ".txt") as f:
+                    said = f.read()
+                self.assertTrue(said.startswith("0 "), said)
+                self.assertIn("ended early: Ctrl-C", said)
+                self.assertIn("every word is the test pattern's", said)
+                self.assertTrue(Capture.load(path).samples > 1e7, said)
 
     def test_what_is_refused_before_a_capture(self):
         bus = fake.FakeBus()

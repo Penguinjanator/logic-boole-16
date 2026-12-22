@@ -65,9 +65,9 @@ Then `logicboole` opens the app. Everything else is as in [the software's README
 
 ## What is different on Windows
 
-- **The fastest captures can end early.** On our test laptop, some captures that make about 190 MB/s or more overflowed after
-  a fraction of a second. What arrived before that was right, and the software says when it happens. Signals that change less
-  often are not affected, because the board sends only the changes.
+- **Fast captures need software 1.5.1 or newer.** On our test laptop, all of 60 test captures that make 190 to 375 MB/s arrived
+  whole. With 1.5.0, captures from about 130 MB/s could end early. `pipx upgrade logicboole` brings the newest version. If a
+  computer still cannot keep up, the software says so, and what arrived up to there is right.
 - **More protocol decoders:** the app decodes I²C, SPI and serial by itself. For sigrok's other decoders, install `sigrok-cli`
   with the 64-bit installer from [sigrok.org](https://sigrok.org/wiki/Downloads). It also needs a Microsoft library that its
   installer does not bring: run `winget install --source winget Microsoft.VCRedist.2010.x64` once. `logicboole` then finds it by itself.

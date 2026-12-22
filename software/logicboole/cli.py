@@ -38,6 +38,7 @@ import json
 import os
 import signal
 import sys
+import threading
 import time
 
 from . import __version__, board as B, decode as D, fast as F, guide as G, trigger as T, usb
@@ -881,6 +882,26 @@ class Progress:
                 self.stream.flush()
 
 
+class Stop:
+    """What Ctrl-C does to a capture.  The first ends it.  It is then checked and saved, which takes seconds after a
+    long one, and a second Ctrl-C in them must not lose it: only a third gives it up, and not before the board is
+    left in order.  Once a capture has ended by itself, Ctrl-C stops the command as it stops any other."""
+
+    def __init__(self):
+        self.presses = 0
+        self.ended = self.free = False      # a Ctrl-C ended the capture; the capture has been taken from the board
+
+    def __call__(self, *_):
+        self.presses += 1
+        if self.free and (self.presses > 2 or not self.ended):
+            raise KeyboardInterrupt
+
+    def board_free(self):
+        self.free = True
+        if self.presses > 2:
+            raise KeyboardInterrupt
+
+
 def capture(board, args):
     if args.clock and args.samples is None:
         raise ValueError("With --clock the capture's length is a number of samples: -n 100000.")
@@ -896,25 +917,51 @@ def capture(board, args):
         if given:
             raise ValueError("--fast goes without %s: the fast design takes samples and sends them, and its rate "
                              "is set by how many inputs it takes." % " and ".join(given))
-    asked = []
-    old = signal.signal(signal.SIGINT, lambda *_: asked.append(1))     # Ctrl-C ends the capture; what it has is kept
+    stop = Stop()
+    old = signal.signal(signal.SIGINT, stop)        # Ctrl-C ends the capture; what it has is kept
+    try:
+        return _capture(board, args, samples, before, samples_before, stop)
+    finally:
+        signal.signal(signal.SIGINT, old)
+
+
+def _capture(board, args, samples, before, samples_before, stop):
     progress = Progress(args.trigger, args.timeout, until_stopped=samples == 0)
+    # Not said at once: the stream has to be ended first, and nothing may hold that up.  A short capture is done by then
+    note = threading.Timer(0.3, progress.say, ["Stopping.  The capture is being checked%s; a long one takes a few "
+                                               "seconds.  Ctrl-C twice more gives it up."
+                                               % (" and saved" if args.files else "")])
+    note.daemon = True
+
+    def cancel():
+        if stop.presses and not stop.ended:
+            stop.ended = True
+            note.start()
+        return stop.ended
+
+    try:
+        return _take(board, args, samples, before, samples_before, stop, progress, cancel)
+    finally:
+        note.cancel()
+
+
+def _take(board, args, samples, before, samples_before, stop, progress, cancel):
     try:
         if args.fast:
             cap = board.capture_fast(args.fast, seconds=0.01 if args.time is None else args.time, samples=samples,
                                      fmt="raw" if args.raw else "rle", test=args.test, a=args.a, b=args.b,
-                                     cancel=lambda: bool(asked), progress=progress,
+                                     cancel=cancel, progress=progress,
                                      log=lambda line: print(line, file=sys.stderr))
         else:
             cap = board.capture(rate=1e6 if args.rate is None else args.rate,
                                 seconds=1.0 if args.time is None else args.time, samples=samples,
                                 fmt="raw" if args.raw else "rle", test=args.test, a=args.a, b=args.b,
-                                cancel=lambda: bool(asked), trigger=args.trigger, before=before,
+                                cancel=cancel, trigger=args.trigger, before=before,
                                 samples_before=samples_before, timeout=args.timeout, clock=args.clock,
                                 glitch=args.glitch, pi=args.pi, progress=progress)
     finally:
         progress.clear()
-        signal.signal(signal.SIGINT, old)
+    stop.board_free()
     progress.finish(cap)
     if getattr(args, "names", None):
         cap.set_names(args.names)

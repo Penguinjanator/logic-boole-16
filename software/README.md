@@ -207,7 +207,8 @@ takes 2 seconds at 10 MS/s with pod A's threshold at 1.65 V and pod B's at 0.9 V
 | `--name CH=NAME,...` | Names for channels, saved with the capture: `A0=SDA,A1=SCL`. See below |
 | `--json` | The result as JSON |
 
-Ctrl-C ends a capture early and keeps what it has. While the board waits for a trigger, or a capture of no set
+Ctrl-C ends a capture early and keeps what it has. Checking and saving a long one then takes a few seconds; a second
+Ctrl-C does not lose it, a third gives it up. While the board waits for a trigger, or a capture of no set
 length runs, the command says so on the standard error; on a terminal it also shows how far a capture has got.
 A file that cannot be written is found before the capture starts, and with no file the capture is shown and not
 saved.
