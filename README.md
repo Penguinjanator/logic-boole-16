@@ -15,7 +15,7 @@ It runs from one USB-C cable on a computer, or sits on a Raspberry Pi 4 or 5 as 
 [![Software: GPL-3.0-or-later](https://img.shields.io/badge/software-GPL--3.0--or--later-46553a?labelColor=20231c)](software/LICENSE)
 [![Firmware: MIT](https://img.shields.io/badge/firmware-MIT-46553a?labelColor=20231c)](firmware/LICENSE)
 [![Board: V1.0.1](https://img.shields.io/badge/board-V1.0.1-46553a?labelColor=20231c)](boards/)
-[![Hosts: macOS, Linux and Windows (beta)](https://img.shields.io/badge/hosts-macOS_%7C_Linux_%7C_Windows_beta-46553a?labelColor=20231c)](#get-started)
+[![Hosts: macOS, Linux and Windows](https://img.shields.io/badge/hosts-macOS_%7C_Linux_%7C_Windows-46553a?labelColor=20231c)](#get-started)
 
 **[Quick start](boards/v1.0.1/docs/quick-start.pdf)** · **[Datasheet](boards/v1.0.1/docs/datasheet.pdf)** · **[Software](software/README.md)** · **[FPGA design](gateware/README.md)** · **[Firmware](firmware/README.md)** · **[Protocol](docs/protocol.md)** · **[Schematic](boards/v1.0.1/hardware/logic-boole-16_v1.0.1_schematic.pdf)**
 
@@ -101,7 +101,7 @@ With no board it shows its own simulated signals, under a strip marked SIMULATED
 ## Get started
 
 You need a Mac, a Linux computer (a Raspberry Pi 4 or 5 counts) or a Windows PC, Python 3.9 or later, and a USB 3
-cable with a USB-C plug for the board. **Windows is in beta and has [its own setup guide](docs/windows.md)**; the
+cable with a USB-C plug for the board. **Windows has [its own setup guide](docs/windows.md)**; the
 steps below are for macOS and Linux. A board comes with no cable, leads, spacers or screws.
 
 **1. Install the software**

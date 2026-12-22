@@ -1,11 +1,10 @@
-# The Logic Boole 16 on Windows (beta)
+# The Logic Boole 16 on Windows
 
 The board works on 64-bit Windows 10 and 11: the app, the command line, the Python package and the MCP server for AI
 agents. It takes one step more than on a Mac or Linux: the board needs Microsoft's WinUSB driver, which you install
 twice, because the board has two USB IDs. You do that once on each computer.
 
-**Beta** means that we have tested it on one Windows laptop with one board so far. If something does not work, write to
-support@nearfieldsupply.com or open an [issue](https://github.com/mgwalkerjr95/logic-boole-16/issues).
+We test on a Windows 11 laptop. If something does not work, write to support@nearfieldsupply.com or open an [issue](https://github.com/mgwalkerjr95/logic-boole-16/issues).
 
 You need an administrator's password for the driver, an internet connection, and a USB 3 cable with a USB-C plug for the
 board. Computers with an ARM processor (Snapdragon) are not supported.

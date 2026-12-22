@@ -7,7 +7,7 @@ once `docs/quick-start.pdf` and `docs/datasheet.pdf`, are in [boards/v1.0.1/docs
 
 Here:
 
-- [Windows](windows.md) — setting up the software and the driver on Windows 10 and 11 (beta)
+- [Windows](windows.md) — setting up the software and the driver on Windows 10 and 11
 - [PulseView and sigrok-cli](sigrok.md) — capturing directly into PulseView and `sigrok-cli` with the
   `logic-boole-16` driver, or opening saved `.sr` files
 - [ngscopeclient](ngscopeclient.md) — live 16-channel GPU waveform capture through `logicboole bridge`, or

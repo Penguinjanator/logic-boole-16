@@ -5,7 +5,7 @@
 <a href="https://nearfieldsupply.com/go/pypi"><img src="https://raw.githubusercontent.com/mgwalkerjr95/logic-boole-16/main/docs/images/board_photo.jpg" width="420" alt="Photo of the Logic Boole 16, an open-source 16-channel USB 3 logic analyzer, from above"></a>
 
 **This software runs the [Logic Boole 16](https://nearfieldsupply.com/go/pypi), an open-source 16-channel USB 3
-logic analyzer: 200 MS/s on 16 channels, 750 MS/s on 4, on macOS, Linux, Raspberry Pi OS and Windows (beta).**
+logic analyzer: 200 MS/s on 16 channels, 750 MS/s on 4, on macOS, Linux, Raspberry Pi OS and Windows.**
 [Buy an assembled board](https://nearfieldsupply.com/go/pypi): it ships from Texas to the US and Japan. With no
 board yet, `logicboole --fake` gives every command a simulated one.
 
@@ -50,7 +50,7 @@ You need Python 3.9 or later and libusb.
 |---|---|
 | macOS | `brew install libusb` |
 | Debian, Ubuntu, Raspberry Pi OS | libusb is already installed. Install the USB rule below, once |
-| Windows 10 and 11, 64-bit (beta) | Follow [the Windows guide](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md): it installs this package and the board's driver |
+| Windows 10 and 11, 64-bit | Follow [the Windows guide](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md): it installs this package and the board's driver |
 
 On macOS and Linux, install the package with:
 

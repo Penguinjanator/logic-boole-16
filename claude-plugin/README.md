@@ -9,7 +9,7 @@ line that comes with the board's software: how to choose a sample rate, check th
 
 ## Set-up
 
-1. Install the software, on macOS, Linux, Raspberry Pi OS or [Windows (beta)](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md):
+1. Install the software, on macOS, Linux, Raspberry Pi OS or [Windows](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md):
 
        brew install pipx libusb        # macOS; on Linux: sudo apt install pipx
        pipx install logicboole==1.5.1
