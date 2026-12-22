@@ -22,6 +22,9 @@ Close PowerShell, open a new one, and run:
 
     pipx install logicboole
 
+`logicboole --version` should answer with a version number. If Windows does not know the command, run
+`py -m pipx ensurepath` again and open a new PowerShell.
+
 `logicboole --fake` now opens the app with a simulated board, so you can see that this part works. End it with Ctrl-C.
 
 ## 2. Install the driver, twice
@@ -54,7 +57,7 @@ working until you remove that driver in Device Manager.
 
     logicboole check
 
-The last line should be `The board is ready.` Look at the USB line too: **5 Gbit/s** is right. With 480 Mbit/s the board works,
+The last line should start with `The board is ready.` Look at the USB line too: **5 Gbit/s** is right. With 480 Mbit/s the board works,
 but carries about a ninth as much: try another USB port, on the other side of the computer if it is a laptop, and then another
 cable. On the laptop we tested, one port gave 480 Mbit/s and the other 5 Gbit/s with the same cable.
 
@@ -62,12 +65,12 @@ Then `logicboole` opens the app. Everything else is as in [the software's README
 
 ## What is different on Windows
 
-- **The fastest captures can end early.** On our test laptop, some captures that make 200 MB/s or more overflowed after a
-  fraction of a second. What arrived before that was right, and the software says when it happens. Signals that change less
+- **The fastest captures can end early.** On our test laptop, some captures that make about 190 MB/s or more overflowed after
+  a fraction of a second. What arrived before that was right, and the software says when it happens. Signals that change less
   often are not affected, because the board sends only the changes.
 - **More protocol decoders:** the app decodes I²C, SPI and serial by itself. For sigrok's other decoders, install `sigrok-cli`
   with the 64-bit installer from [sigrok.org](https://sigrok.org/wiki/Downloads). It also needs a Microsoft library that its
-  installer does not bring: run `winget install Microsoft.VCRedist.2010.x64` once. `logicboole` then finds it by itself.
+  installer does not bring: run `winget install --source winget Microsoft.VCRedist.2010.x64` once. `logicboole` then finds it by itself.
 - **PulseView** opens the `.sr` files that `logicboole` saves. Capturing directly from PulseView, sigrok-cli or ngscopeclient needs
   drivers that we have only for macOS and Linux.
 

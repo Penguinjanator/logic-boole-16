@@ -40,6 +40,7 @@ import logicboole                                           # noqa: E402
 from logicboole import board as B, cli, decode as D, fake, fast as F, mcp, server, trigger as T, usb   # noqa: E402
 from logicboole import capture as C, detect as DT, guide as G, plot as P, search, words as W   # noqa: E402
 from logicboole.capture import CHANNELS, Capture            # noqa: E402
+from logicboole import selftest as ST                       # noqa: E402
 from logicboole.selftest import selftest, selftest_fast     # noqa: E402
 
 # A revision made up for the tests, beside the real ones: a scale on which a design's starting duty cycle (2048)
@@ -1389,6 +1390,67 @@ class TheBoard(unittest.TestCase):
         with unittest.mock.patch.dict("sys.modules", {"libusb_package": None}):
             with self.assertRaisesRegex(usb.UsbError, "pip install libusb-package"):
                 usb._windows_library()
+
+    def test_windows_raw_io(self):
+        class Lib:                                          # libusb as a computer with WinUSB has it
+            def __init__(self, most=1 << 21, refuses=0, submit=()):
+                self.most, self.refuses, self.submit, self.set, self.sizes = most, refuses, list(submit), [], []
+
+            def libusb_get_max_packet_size(self, *args):
+                return 1024
+
+            def libusb_get_device(self, *args):
+                pass
+
+            def libusb_get_max_raw_io_transfer_size(self, handle, endpoint):
+                return self.most
+
+            def libusb_endpoint_set_raw_io(self, handle, endpoint, on):
+                self.set.append((endpoint, on))
+                return self.refuses
+
+            def libusb_alloc_transfer(self, n):
+                return ctypes.pointer(usb._Transfer())
+
+            def libusb_submit_transfer(self, tp):
+                r = self.submit.pop(0) if self.submit else 0
+                if not r:
+                    self.sizes.append(tp.contents.length)
+                return r
+
+            def libusb_cancel_transfer(self, tp):
+                self.reader_gone = True
+
+            def libusb_free_transfer(self, tp):
+                pass
+
+            def libusb_handle_events_timeout_completed(self, *args):
+                pass
+
+        def reader(lib, platform="win32", **env):
+            with unittest.mock.patch.object(usb.sys, "platform", platform), unittest.mock.patch.dict(os.environ, env):
+                return usb.Device(lib, None, 1).reader(0x81, None)
+
+        lib = Lib()                                         # reads as they are, where they are allowed so large
+        self.assertTrue(reader(lib).raw_io)
+        self.assertEqual((lib.set, lib.sizes), ([(0x81, 1)], [1 << 20] * 8))
+        lib = Lib(most=300000)                              # whole packets, and as many bytes waiting as before
+        self.assertTrue(reader(lib).raw_io)
+        self.assertEqual(set(lib.sizes), {292 * 1024})
+        self.assertGreaterEqual(sum(lib.sizes), 8 << 20)
+        lib = Lib(most=4096)                                # but not thousands of them
+        self.assertEqual((reader(lib).raw_io, lib.sizes), (True, [4096] * 64))
+        for lib, platform, env in ((Lib(), "linux", {}), (Lib(), "darwin", {}), (Lib(most=-12), "win32", {}),
+                                   (Lib(refuses=-12), "win32", {}), (Lib(), "win32", {"LOGICBOOLE_RAW_IO": "0"})):
+            r = reader(lib, platform, **env)                # the plain way
+            self.assertEqual((r.raw_io, lib.sizes), (False, [1 << 20] * 8))
+
+        class Older(Lib):                                   # before libusb 1.0.30
+            libusb_endpoint_set_raw_io = property()
+        lib = Older()
+        self.assertEqual((reader(lib).raw_io, lib.sizes), (False, [1 << 20] * 8))
+        lib = Lib(submit=[-1])                              # Windows refuses such a read: the plain way again
+        self.assertEqual((reader(lib).raw_io, lib.set, lib.sizes), (False, [(0x81, 1), (0x81, 0)], [1 << 20] * 8))
 
     def test_windows_driver_diagnostics(self):
         devices = [r"USB\VID_04B4&PID_00F3\123", r"USB\VID_04B4&PID_00F10\456"]
@@ -3213,11 +3275,18 @@ class TheFastDesign(unittest.TestCase):
         # a board that overflows early: a capture that makes fewer words than the link carries must not, and the
         # two that are small enough for the board's own buffers must not; one at the edge may, and is counted
         lines = []
-        with B.connect(backend=self.bus(overflow_at=10000)) as board:
+        with B.connect(backend=self.bus(overflow_at=10000)) as board, unittest.mock.patch.object(ST, "PAUSES", ST.EDGE):
             self.assertFalse(selftest_fast(board, log=lines.append, scale=0.002))
         self.assertEqual(len([line for line in lines if "small enough for the board's own buffers" in line]), 2)
         self.assertEqual(len([line for line in lines if "WRONG: it overflowed at" in line]), 6)
         self.assertIn("of the captures that make 93.75 million words a second overflowed", lines[-1])
+        # Windows pauses now and then: at 46.9 million words a second that is said, and is not the board's fault
+        lines = []
+        with B.connect(backend=self.bus(overflow_at=10000)) as board, unittest.mock.patch.object(ST, "PAUSES", 40e6):
+            self.assertFalse(selftest_fast(board, log=lines.append, scale=0.002))
+        self.assertEqual(len([line for line in lines if "WRONG: it overflowed at" in line]), 5)
+        self.assertEqual(len([line for line in lines if "WRONG: it overflowed at 46.9" in line]), 0)
+        self.assertIn("1 of the captures that make 46.9 million words a second (188 MB/s) ended early: Windows paused", lines[-1])
 
 
 class TheFastDesignsCommandLine(unittest.TestCase):

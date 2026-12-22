@@ -37,7 +37,7 @@ MISSING = ("sigrok-cli was not found.  The decoders are sigrok's: install it wit
            "https://sigrok.org/wiki/Downloads (Windows).")
 NO_DLL = 0xC0000135                         # what Windows ends a program with that lacks a library
 NO_RUNTIME = ("Windows could not start sigrok-cli: it needs the Microsoft Visual C++ 2010 runtime, which its installer does "
-              "not bring.  Install it with \"winget install Microsoft.VCRedist.2010.x64\" and try again.")
+              "not bring.  Install it with \"winget install --source winget Microsoft.VCRedist.2010.x64\" and try again.")
 SECTIONS = {"Possible decoder input IDs:": "inputs", "Possible decoder output IDs:": "outputs",
             "Decoder tags:": "tags", "Annotation classes:": "classes", "Annotation rows:": "rows",
             "Binary classes:": "binary", "Required channels:": "required", "Optional channels:": "optional",

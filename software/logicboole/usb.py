@@ -13,6 +13,7 @@ besides Python:
 import ctypes
 import ctypes.util
 import glob
+import os
 import re
 import subprocess
 import sys
@@ -101,6 +102,11 @@ def library():
             ("libusb_handle_events_timeout_completed", i, [p, p, p])):
         f = getattr(u, name)
         f.restype, f.argtypes = result, arguments
+    for name, arguments in (("libusb_endpoint_set_raw_io", [p, ctypes.c_uint8, i]),       # from libusb 1.0.30 on
+                            ("libusb_get_max_raw_io_transfer_size", [p, ctypes.c_uint8])):
+        f = getattr(u, name, None)
+        if f is not None:
+            f.restype, f.argtypes = i, arguments
     if sys.platform == "darwin":
         # One context that is never ended.  On macOS libusb stops its event thread when a program's last context
         # ends, and that can hang for ever if a device leaves USB at the same moment: libusb_exit() then waits
@@ -246,7 +252,35 @@ class Device:
     def release(self):
         self.lib.libusb_release_interface(self.handle, 0)
 
+    def raw_io(self, endpoint, on=True):
+        """Windows: has WinUSB hand every read straight to the USB driver (its RAW_IO policy), where otherwise it
+        keeps them back and hands on one at a time, with a pause between two.  Returns the most bytes a read may
+        then have, or 0 if this is not to be had: another system, an older libusb, or LOGICBOOLE_RAW_IO=0 in the
+        environment.  The interface must have been claimed, and giving it back undoes this."""
+        if sys.platform != "win32" or not hasattr(self.lib, "libusb_endpoint_set_raw_io"):
+            return 0
+        if not on:
+            self.lib.libusb_endpoint_set_raw_io(self.handle, endpoint, 0)
+            return 0
+        if os.environ.get("LOGICBOOLE_RAW_IO") == "0":
+            return 0
+        most = self.lib.libusb_get_max_raw_io_transfer_size(self.handle, endpoint)
+        if most < self.packet_size(endpoint) or self.lib.libusb_endpoint_set_raw_io(self.handle, endpoint, 1):
+            return 0
+        return most
+
     def reader(self, endpoint, sink, size=1 << 20, queue=8):
+        """A Reader, with WinUSB's RAW_IO where that works."""
+        most = self.raw_io(endpoint)
+        if most:
+            # such a read must be a whole number of packets; smaller ones wait in greater number
+            part = min(size, most) // self.packet_size(endpoint) * self.packet_size(endpoint)
+            try:
+                reader = Reader(self, endpoint, sink, part, min(-(-size * queue // part), 64))
+                reader.raw_io = True
+                return reader
+            except UsbError:                # no read has brought data yet: the plain way starts from nothing
+                self.raw_io(endpoint, False)
         return Reader(self, endpoint, sink, size, queue)
 
 
@@ -278,6 +312,7 @@ class Reader:
 
     def __init__(self, device, endpoint, sink, size, queue):
         self.lib, self.ctx, self.sink = device.lib, device.ctx, sink
+        self.raw_io = False                 # Windows: whether WinUSB passes the reads straight on
         self.packet = device.packet_size(endpoint)
         self.pending = self.bytes = self.short_reads = self.failed = 0
         self.interrupted = False            # Ctrl-C came while libusb was in _done(): pump() raises it

@@ -25,6 +25,7 @@ carries.  That is no fault of the board, and nor is an overflow of a computer th
 What arrives of them is compared like the rest, and a capture with a trigger must still have the right trigger
 sample.
 """
+import sys
 import time
 
 from . import trigger as T, words as W
@@ -173,6 +174,9 @@ FAST_WHOLE = (("raw", 60000), ("rle", 15000))
 FAST_ENDS = (("raw", 25600), ("rle", 12800), ("raw", 32768), ("raw", 524288), ("raw", 25602))
 FRAMES = 187.5e6                            # a second
 EDGE = 90e6                                 # words a second from which a capture is at the edge of what USB carries
+# On Windows a capture can end early from fewer on (188 MB/s, seen on one laptop): the computer pauses, and what
+# arrived is right.  Below this an overflow is a fault there too.
+PAUSES = 40e6 if sys.platform == "win32" else EDGE
 
 
 def selftest_fast(board, log=print, scale=1.0):
@@ -180,9 +184,9 @@ def selftest_fast(board, log=print, scale=1.0):
     formats and with each choice of inputs, every word compared.  Returns True if every word of every capture was
     right.  The raw format makes 93.75 million words a second, about what the board and USB carry at the most; a
     raw capture that overflows is whole up to its last frame and is not counted as wrong, and how many did is
-    said at the end."""
+    said at the end.  So it is on Windows with one that makes 46.9 million."""
     from . import fast as F
-    passed, edge = True, 0
+    passed, edge, paused = True, 0, 0
     usb2 = board.status()["speed"] == 2
     cases = (FAST_CASES + tuple(("A0-A3", fmt, 0, n, "whole") for fmt, n in FAST_WHOLE)
              + tuple(("A", fmt, 0, n, "count") for fmt, n in FAST_ENDS))
@@ -200,10 +204,11 @@ def selftest_fast(board, log=print, scale=1.0):
         if how == "whole" and cap.overflow:
             problems.append("it overflowed, and is small enough for the board's own buffers")
         a_second = words_a_second(fmt, FRAMES, shift)
-        if cap.overflow and how != "whole" and a_second < EDGE and not usb2:
+        if cap.overflow and how != "whole" and a_second < PAUSES and not usb2:
             problems.append("it overflowed at %.3g million words a second" % (a_second / 1e6))
         passed = passed and not problems
         edge += bool(cap.overflow and EDGE <= a_second < 100e6 and how != "whole")
+        paused += bool(cap.overflow and PAUSES <= a_second < EDGE and how != "whole" and not usb2)
         note = ("; OVERFLOW after %.4f s" % cap.seconds if cap.overflow
                 else "; ended by the computer" if how is True else "")
         log("%-5s %-4s %6.5g MS/s  pattern shifted by %2d  %11d frames  %10d words  %6.1f MB/s  %s"
@@ -220,6 +225,10 @@ def selftest_fast(board, log=print, scale=1.0):
     if edge:
         log("%d of the captures that make 93.75 million words a second overflowed: this computer or this link "
             "did not carry them without a pause.  What arrived of them was right." % edge)
+    if paused:
+        log("%d of the captures that make 46.9 million words a second (188 MB/s) ended early: Windows paused, and the "
+            "board had nowhere to put its data.  What arrived of them was right.  That is no fault of the board: "
+            "close other programs, or capture less at once." % paused)
     if usb2:
         log("The link is USB 2.0 (480 Mbit/s): the fast design makes more words a second than it carries.  "
             "A USB 3 port and cable carry them.")
