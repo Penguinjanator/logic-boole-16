@@ -11,7 +11,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Logic Boole 16 (board V1.0.1) datasheet, rev A</title>
+<title>Logic Boole 16 (board V1.0.1) datasheet, rev B</title>
 <meta name="author" content="Michael Walker">
 <link rel="stylesheet" href="datasheet/fonts/fonts.css">
 <style>
@@ -30,7 +30,7 @@
   margin: 18mm 15mm 16mm 15mm;
   background: #ffffff;
   @top-left { content: "LOGIC BOOLE 16  ·  datasheet"; font: 700 7.2pt "Courier Prime", "Courier New", monospace; color: #46553a; vertical-align: bottom; padding-bottom: 2.5mm; }
-  @top-right { content: "Rev A  ·  2026-12-09  ·  board V1.0.1"; font: 400 7.2pt "Courier Prime", "Courier New", monospace; color: #4a4d40; vertical-align: bottom; padding-bottom: 2.5mm; }
+  @top-right { content: "Rev B  ·  2026-12-22  ·  board V1.0.1"; font: 400 7.2pt "Courier Prime", "Courier New", monospace; color: #4a4d40; vertical-align: bottom; padding-bottom: 2.5mm; }
   @bottom-left { content: "© 2026 Michael Walker. Open hardware, CERN-OHL-S v2. Subject to change."; font: 400 7pt "Archivo", Arial, sans-serif; color: #4a4d40; vertical-align: top; padding-top: 3mm; }
   @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 700 7.2pt "Courier Prime", "Courier New", monospace; color: #46553a; vertical-align: top; padding-top: 3mm; }
 }
@@ -201,7 +201,7 @@ figure.narrow { width: 82%; margin-left: auto; margin-right: auto; }
     </div>
     <p class="sub">Sixteen channels at 200&nbsp;MS/s, or four at 750&nbsp;MS/s, over USB&nbsp;3, through 1&nbsp;MΩ inputs for 1.2 to 5&nbsp;V logic. It runs from one USB-C cable on a computer, or mounted on a Raspberry Pi 4 or 5 as a HAT+. Open source: the board, the FPGA design, the firmware and the software.</p>
   </div>
-  <div class="rev">Datasheet <b>rev A</b><br>2026-12-09<br>Board <b>V1.0.1</b></div>
+  <div class="rev">Datasheet <b>rev B</b><br>2026-12-22<br>Board <b>V1.0.1</b></div>
 </header>
 
 <div class="stats">
@@ -810,7 +810,7 @@ figure.narrow { width: 82%; margin-left: auto; margin-right: auto; }
 <!-- ============================== 7 GETTING STARTED ============================== -->
 <section>
 <h2 id="s7"><span class="n">7</span> Getting started</h2>
-<p>You need a host (a Mac, a Linux computer, or a Raspberry Pi 4 or 5), a USB-C cable made for USB&nbsp;3, and leads from the pods to your circuit. To mount the board on a Raspberry Pi you also need four M2.5 × 16&nbsp;mm spacers, eight M2.5 × 6&nbsp;mm screws and a soldering iron for the stacking header, which comes in the box. None of the rest comes with the board. The <b>quick start guide</b>, <code>boards/v1.0.1/docs/quick-start.pdf</code> in the repository, goes through these steps on two pages with what each command prints.</p>
+<p>You need a host (a Mac, a Linux or Windows computer, or a Raspberry Pi 4 or 5), a USB-C cable made for USB&nbsp;3, and leads from the pods to your circuit. To mount the board on a Raspberry Pi you also need four M2.5 × 16&nbsp;mm spacers, eight M2.5 × 6&nbsp;mm screws and a soldering iron for the stacking header, which comes in the box. None of the rest comes with the board. The <b>quick start guide</b>, <code>boards/v1.0.1/docs/quick-start.pdf</code> in the repository, goes through these steps on two pages with what each command prints.</p>
 <h3>With a computer</h3>
 <ol>
   <li><b>Read section 9, Probing and safety.</b> The analyzer's ground is the host's ground.</li>
@@ -1247,7 +1247,7 @@ figure.narrow { width: 82%; margin-left: auto; margin-right: auto; }
         <tr><td>macOS</td><td>Runs: the current software was tested from a Mac laptop</td></tr>
         <tr><td>Raspberry Pi OS</td><td>Supported: 64-bit, on a Raspberry Pi 4 or 5</td></tr>
         <tr><td>Linux on a PC</td><td>Supported</td></tr>
-        <tr><td>Windows</td><td>Not supported</td></tr>
+        <tr><td>Windows 10 and 11</td><td>In beta: 64-bit, from software 1.5.0, with the WinUSB driver (guide: <code>docs/windows.md</code>)</td></tr>
       </tbody>
     </table>
   </div>
@@ -1359,7 +1359,7 @@ figure.narrow { width: 82%; margin-left: auto; margin-right: auto; }
     <tr><td class="p">Slow edges beside busy channels</td><td>A weakly pulled-up line next to channels switching fast at 5 V can record extra edges</td><td>Quiet neighbors, or a glitch filter of 25 ns or more (section 9)</td></tr>
     <tr><td class="p">The first load needs the internet</td><td>The software downloads the firmware image once</td><td>Or put the file in place by hand: <code>software/README.md</code></td></tr>
     <tr><td class="p">A Mac laptop asks first</td><td>macOS asks whether to allow the accessory when a board's firmware first starts there</td><td>Choose Allow, and run the command again if it had stopped waiting</td></tr>
-    <tr><td class="p">No Windows</td><td>The software does not run on Windows</td><td>macOS or Linux</td></tr>
+    <tr><td class="p">Windows is in beta</td><td>Tested on one laptop so far. Captures of 200 MB/s or more can end early there</td><td>macOS or Linux for the fastest captures</td></tr>
     <tr><td class="p">Pi 4: a slim USB-C plug</td><td>The link cable's plug sits over the Pi 4's USB sockets</td><td>Use a plug body no thicker than 6.4 mm (section 7)</td></tr>
   </tbody>
 </table>
@@ -1449,6 +1449,7 @@ figure.narrow { width: 82%; margin-left: auto; margin-right: auto; }
       <thead><tr><th style="width:18%">Version</th><th style="width:26%">Date</th><th>Changes</th></tr></thead>
       <tbody>
         <tr><td class="p">A</td><td>2026-12-09</td><td>First issue, for board V1.0.1, from the V1.0.0 datasheet rev G: thresholds to 6 V and their accuracy, the MX3502S on both pods, the stacking header in the box, the ID EEPROM's contents, and software 1.3.0 with firmware 3, which read the board's version</td></tr>
+        <tr><td class="p">B</td><td>2026-12-22</td><td>Windows 10 and 11, in beta, from software 1.5.0 (sections 7, 11 and 13)</td></tr>
       </tbody>
     </table>
   </div>

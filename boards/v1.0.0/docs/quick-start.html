@@ -85,13 +85,13 @@
       </ul>
       <h3>You bring</h3>
       <ul>
-        <li class="no"><b>A computer:</b> a Mac, or Linux (Debian, Ubuntu, Raspberry Pi OS). Windows is not supported.</li>
+        <li class="no"><b>A computer:</b> a Mac, Linux (Debian, Ubuntu, Raspberry Pi OS), or 64-bit Windows 10 or 11 (beta).</li>
         <li class="no"><b>A USB-C cable made for USB 3</b> (5 Gbit/s; often marked SS or 5 Gbps), to a USB 3 port of the
           computer: USB-C to USB-C, or USB-C to a blue USB-A socket. This one cable carries power and data. A
           USB 2 cable or port also works, for slow signals: the board then carries about a ninth as much.</li>
         <li class="no"><b>Leads for your signals:</b> jumper wires with sockets for 2.54 mm pins, or a 16-way (2 &times; 8)
           ribbon cable with an IDC socket for each pod.</li>
-        <li class="no"><b>Python 3.9 or later</b> on the computer. Step 1 installs the rest; there is no driver.</li>
+        <li class="no"><b>Python 3.9 or later</b> on the computer. Step 1 installs the rest. Only Windows needs a driver.</li>
         <li class="no"><b>For a Raspberry Pi only:</b> four M2.5 &times; 16 mm spacers and eight M2.5 &times; 6 mm screws.</li>
       </ul>
     </div>
@@ -141,7 +141,8 @@ pipx ensurepath</pre>
     </div>
   </div>
   <p>Then open a new terminal window and install the software: <code>pipx install logicboole</code>. On Linux, the first
-    <code>logicboole check</code> prints a line of commands that lets your user open the board: run it once.</p>
+    <code>logicboole check</code> prints a line of commands that lets your user open the board: run it once.
+    <b>On Windows,</b> follow <a href="https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md">docs/windows.md</a> in the repository instead of steps 1 to 3.</p>
 </div></div>
 
 <div class="step"><div class="n">2</div><div>
@@ -276,7 +277,7 @@ The board is ready.  "logicboole" opens the app.</pre>
   </ul>
 </div>
 
-<footer><span>Logic Boole 16 quick start, revision F</span><span>&copy; 2026 Michael Walker &middot; open hardware and software: see the repository's README for the licenses</span></footer>
+<footer><span>Logic Boole 16 quick start, revision G</span><span>&copy; 2026 Michael Walker &middot; open hardware and software: see the repository's README for the licenses</span></footer>
 </div>
 
 </body>
