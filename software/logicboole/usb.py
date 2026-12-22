@@ -8,6 +8,7 @@ besides Python:
 
     macOS                               brew install libusb
     Debian, Ubuntu, Raspberry Pi OS     already installed (the package is libusb-1.0-0)
+    Windows                            pip install libusb-package, plus WinUSB for both USB IDs
 """
 import ctypes
 import ctypes.util
@@ -32,14 +33,15 @@ class _Transfer(ctypes.Structure):          # struct libusb_transfer, without it
     pass
 
 
-_CALLBACK = ctypes.CFUNCTYPE(None, ctypes.POINTER(_Transfer))
+_callback_type = ctypes.WINFUNCTYPE if sys.platform == "win32" else ctypes.CFUNCTYPE
+_CALLBACK = _callback_type(None, ctypes.POINTER(_Transfer))
 _Transfer._fields_ = [("dev_handle", ctypes.c_void_p), ("flags", ctypes.c_uint8), ("endpoint", ctypes.c_ubyte),
                       ("type", ctypes.c_ubyte), ("timeout", ctypes.c_uint), ("status", ctypes.c_int),
                       ("length", ctypes.c_int), ("actual_length", ctypes.c_int), ("callback", _CALLBACK),
                       ("user_data", ctypes.c_void_p), ("buffer", ctypes.c_void_p), ("num_iso_packets", ctypes.c_int)]
 
 
-class _Timeval(ctypes.Structure):           # struct timeval where long is 64 bits (see Reader.pump)
+class _Timeval(ctypes.Structure):           # two longs on Windows and 64-bit Unix
     _fields_ = [("tv_sec", ctypes.c_long), ("tv_usec", ctypes.c_long)]
 
 
@@ -47,17 +49,26 @@ _lib = None
 _keep = None                                # macOS: see library()
 
 
+def _windows_library():
+    try:
+        import libusb_package
+        path = libusb_package.get_library_path()
+        if path:
+            return ctypes.WinDLL(str(path))
+    except (ImportError, OSError) as exc:
+        raise UsbError("Cannot load libusb. Run python -m pip install libusb-package (%s)" % exc) from exc
+    raise UsbError("libusb-package has no DLL for this Python. Use 64-bit Python on Windows x64.")
+
+
 def library():
     """libusb, loaded once."""
     global _lib
     if _lib is not None:
         return _lib
-    if sys.platform == "win32":
-        raise UsbError("Windows is not supported yet: the board needs a driver there that it does not have.  Use "
-                       "macOS or Linux (a Raspberry Pi too).")
-    u = None
-    for path in (ctypes.util.find_library("usb-1.0"), "libusb-1.0.so.0", "/opt/homebrew/lib/libusb-1.0.dylib",
-                 "/usr/local/lib/libusb-1.0.dylib"):
+    u = _windows_library() if sys.platform == "win32" else None
+    paths = () if u else (ctypes.util.find_library("usb-1.0"), "libusb-1.0.so.0",
+                          "/opt/homebrew/lib/libusb-1.0.dylib", "/usr/local/lib/libusb-1.0.dylib")
+    for path in paths:
         if path:
             try:
                 u = ctypes.CDLL(path)
@@ -123,10 +134,27 @@ def open_device(ids, wait=0.0):
         time.sleep(0.1)
 
 
+def _windows_usb_ids():
+    """Ask Plug and Play for present USB devices, including those without a driver."""
+    cm = ctypes.WinDLL("cfgmgr32.dll", winmode=0x800)  # LOAD_LIBRARY_SEARCH_SYSTEM32
+    flags = 0x100 | 1  # CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_FILTER_ENUMERATOR
+    size = ctypes.c_ulong()
+    for _ in range(2):  # a device can arrive between sizing and reading
+        if cm.CM_Get_Device_ID_List_SizeW(ctypes.byref(size), "USB", flags):
+            break
+        buf = ctypes.create_unicode_buffer(size.value)
+        if not cm.CM_Get_Device_ID_ListW("USB", buf, size, flags):
+            return buf[:].upper().split("\0")
+    return []
+
+
 def listed(ids):
     """Whether the system lists a device with one of these (vendor, product) IDs, whether or not this program may
     open it.  On Linux this is asked of /sys; on macOS of ioreg, which also lists a device that macOS has not
-    let connect (its accessory security), a device that libusb does not see at all.  False elsewhere."""
+    let connect (its accessory security). Windows uses Plug and Play."""
+    if sys.platform == "win32":
+        prefixes = tuple("USB\\VID_%04X&PID_%04X\\" % pair for pair in ids)
+        return any(device.startswith(prefixes) for device in _windows_usb_ids())
     if sys.platform == "darwin":
         try:
             text = subprocess.run(["/usr/sbin/ioreg", "-p", "IOUSB", "-l", "-w0"], capture_output=True, text=True,
@@ -260,7 +288,7 @@ class Reader:
         self._callback = _CALLBACK(self._done)      # kept: libusb calls it for as long as a read is out
         self._buffers = [(ctypes.c_ubyte * size)() for _ in range(queue)]
         self._transfers = []
-        if ctypes.sizeof(ctypes.c_long) == 8:
+        if sys.platform == "win32" or ctypes.sizeof(ctypes.c_long) == 8:
             self._tv = _Timeval()
         else:                               # 32-bit systems disagree about struct timeval: all zero ("do not
             self._tv = None                 # wait") reads the same in each, and pump() sleeps instead

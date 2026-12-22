@@ -5,13 +5,13 @@
 <a href="https://nearfieldsupply.com/go/pypi"><img src="https://raw.githubusercontent.com/mgwalkerjr95/logic-boole-16/main/docs/images/board_photo.jpg" width="420" alt="Photo of the Logic Boole 16, an open-source 16-channel USB 3 logic analyzer, from above"></a>
 
 **This software runs the [Logic Boole 16](https://nearfieldsupply.com/go/pypi), an open-source 16-channel USB 3
-logic analyzer: 200 MS/s on 16 channels, 750 MS/s on 4, on macOS, Linux and Raspberry Pi OS.**
+logic analyzer: 200 MS/s on 16 channels, 750 MS/s on 4, on macOS, Linux, Raspberry Pi OS and Windows (beta).**
 [Buy an assembled board](https://nearfieldsupply.com/go/pypi): it ships from Texas to the US and Japan. With no
 board yet, `logicboole --fake` gives every command a simulated one.
 
 Everything the computer needs for the board: the app, a command line, a Python package, and a Model Context
 Protocol (MCP) server and skill file for AI agents such as Claude Code. It is plain Python with no packages to
-install. The only other thing it needs is libusb.
+install. The only other thing it needs is libusb, which on Windows is installed with it.
 
 - **The app** shows the waveforms in a browser, decodes I²C, SPI and serial (and other protocols with sigrok's
   decoders), measures, and saves captures.
@@ -36,6 +36,7 @@ software loads a board it downloads the image (about 110 kB) from the repository
 |---|---|
 | macOS | `~/Library/Caches/logicboole/` |
 | Linux | `~/.cache/logicboole/` (or under `$XDG_CACHE_HOME`) |
+| Windows | `.cache\logicboole\` in your user folder |
 
 After that no connection is needed. On a computer with no connection, download the file elsewhere and save it
 there under the name the error message gives; it is checked the same way. `LOGICBOOLE_CACHE` names another folder.
@@ -49,8 +50,9 @@ You need Python 3.9 or later and libusb.
 |---|---|
 | macOS | `brew install libusb` |
 | Debian, Ubuntu, Raspberry Pi OS | libusb is already installed. Install the USB rule below, once |
+| Windows 10 and 11, 64-bit (beta) | Follow [the Windows guide](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md): it installs this package and the board's driver |
 
-Windows is not supported yet: the board needs a driver there that it does not have. Then install the package:
+On macOS and Linux, install the package with:
 
     pipx install logicboole
 

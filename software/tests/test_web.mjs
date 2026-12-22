@@ -19,6 +19,7 @@ import { clampView, zoomView, focusView, markerClick, layoutRows, ROW_MIN, ROW_M
   parseBaud, trigName, normalInfo, savedInfo, captureFlags } from '../logicboole/web/view.js';
 import { decodeOne, detectAll } from '../logicboole/web/analyze.js';
 
+const python = process.platform === 'win32' ? 'python' : 'python3';
 let passed = 0;
 function check(name, fn) {
   try { fn(); passed++; console.log('  ok    ' + name); } catch (e) { console.log('  FAIL  ' + name + '\n        ' + String(e.message).split('\n').join('\n        ')); process.exitCode = 1; }
@@ -184,7 +185,7 @@ function toRle(cap, to = cap.numSamples) {
 // ---- the stand-in for the board (logicboole --fake): an I2C bus on A0 and A1, as the board would send it ----
 {
   const dir = fileURLToPath(new URL('..', import.meta.url));
-  const data = execFileSync('python3', ['-c', `
+  const data = execFileSync(python, ['-c', `
 import sys
 sys.path.insert(0, sys.argv[1])
 from logicboole import board, fake
@@ -210,7 +211,7 @@ sys.stdout.buffer.write(cap.words)`, dir], { maxBuffer: 1 << 26 });
 {
   const dir = fileURLToPath(new URL('..', import.meta.url));
   const tmp = mkdtempSync(join(tmpdir(), 'lb16-'));
-  const py = (code, ...args) => execFileSync('python3', ['-B', '-c', `import sys\nsys.path.insert(0, sys.argv[1])\n${code}`, dir, ...args], { maxBuffer: 1 << 26 });
+  const py = (code, ...args) => execFileSync(python, ['-B', '-c', `import sys\nsys.path.insert(0, sys.argv[1])\n${code}`, dir, ...args], { maxBuffer: 1 << 26 });
   check('a capture saved by the command line opens in the app', () => {
     const out = JSON.parse(py(`
 import json
@@ -654,7 +655,7 @@ console.log('files: what the app refuses, what it cuts, what it keeps');
 {
   const dir = fileURLToPath(new URL('..', import.meta.url));
   const tmp = mkdtempSync(join(tmpdir(), 'lb16-'));
-  const py = (code, ...args) => execFileSync('python3', ['-B', '-c', `import sys\nsys.path.insert(0, sys.argv[1])\n${code}`, dir, ...args], { maxBuffer: 1 << 27 });
+  const py = (code, ...args) => execFileSync(python, ['-B', '-c', `import sys\nsys.path.insert(0, sys.argv[1])\n${code}`, dir, ...args], { maxBuffer: 1 << 27 });
   const write = (path, parts) => writeFileSync(path, Buffer.concat(parts.map(p => Buffer.from(p.buffer, p.byteOffset, p.byteLength))));
 
   check('a name the page refuses the command line refuses too, with the same words', () => {

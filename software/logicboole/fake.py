@@ -128,7 +128,8 @@ class Coder:
                 self.out.append(value << 16 | self.cur)
                 self.cur = None
                 n -= 1
-            self.out.extend(array("I", [value << 16 | value]) * (n // 2))
+            if n >= 2:
+                self.out.extend(array("I", [value << 16 | value]) * (n // 2))
             if n & 1:
                 self.cur = value
 
@@ -391,6 +392,9 @@ class FakeBus:
         elapsed = time.monotonic() - self.t_run
         if not self.clock & 1:
             due = self.pos + (1 << 22) if self.instant else int(elapsed * self.rate)
+            # While waiting for a trigger, return to the event loop often enough to stop promptly.
+            if self.instant and self.stages and not self.fired:
+                due = min(due, self.pos + 32768)
             if test:                        # the test pattern is made a run at a time, which is slow: the stand-in
                 due = min(due, self.pos + (200000 << shift))       # falls behind rather than stall
                 return pattern_runs(self.pos, due, shift)

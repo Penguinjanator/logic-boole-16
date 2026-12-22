@@ -431,14 +431,16 @@ def listen(host, port):
     listeners = []
     for p in (port, port + 1):
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # On Windows SO_REUSEADDR can bind over an active listener.
+        option = socket.SO_EXCLUSIVEADDRUSE if sys.platform == "win32" else socket.SO_REUSEADDR
+        s.setsockopt(socket.SOL_SOCKET, option, 1)
         listeners.append(s)
         try:
             s.bind((host, p))
         except OSError as e:
             for s in listeners:
                 s.close()
-            if e.errno == errno.EADDRINUSE:
+            if e.errno == errno.EADDRINUSE or getattr(e, "winerror", None) == 10048:
                 say("Port %d is in use: another bridge may be running.  End that one, or give this one another port: "
                     "--port %d." % (p, port + 10 if port < 65000 else 5035))
             else:

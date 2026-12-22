@@ -9,10 +9,10 @@ line that comes with the board's software: how to choose a sample rate, check th
 
 ## Set-up
 
-1. Install the software, on macOS, Linux or Raspberry Pi OS:
+1. Install the software, on macOS, Linux, Raspberry Pi OS or [Windows (beta)](https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md):
 
        brew install pipx libusb        # macOS; on Linux: sudo apt install pipx
-       pipx install logicboole==1.4.0
+       pipx install logicboole==1.5.0
        logicboole check
 
 2. Add this marketplace and install the plugin in Claude Code:

@@ -107,8 +107,15 @@ def slow_link(cap):
             % link if link.endswith("Mbit/s") else "")
 
 
+WINDOWS_GUIDE = "https://github.com/mgwalkerjr95/logic-boole-16/blob/main/docs/windows.md"
+
+
 def no_access():
     """Why a board that the system lists cannot be opened: what to do about it differs between the systems."""
+    if sys.platform == "win32":
+        return ("Windows sees the board but cannot open it.  The first time, it needs the WinUSB driver, once as "
+                "WestBridge (04B4:00F3) and once as Logic Boole 16 (04B4:00F1): %s says how.  If the driver is "
+                "there, close other programs that use the board." % WINDOWS_GUIDE)
     return HELD_BACK if sys.platform == "darwin" else NO_ACCESS
 
 

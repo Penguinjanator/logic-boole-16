@@ -20,7 +20,8 @@ so it is then exactly as it came out of the box, and the next command loads it a
 | "The board runs firmware version 2; this software comes with version 3: loading it." | Nothing to do. The board stayed powered while the software was updated, and it is loaded with this software's version. The same goes for the FPGA's design |
 | "The board left USB (unplugged, the cable, or a hub)." | Connect it again and run the command again: the board is loaded again by itself. A capture without a trigger keeps what arrived before, with a problem listed |
 | "USB: 480 Mbit/s" | The cable or the port is USB 2. The board works, and carries about a ninth of what USB 3 carries: busy signals at high rates overflow. Use a USB 3 port and a USB 3 cable |
-| "Windows is not supported yet" | The board needs a driver on Windows that it does not have. Use macOS or Linux (a Raspberry Pi too) |
+| "Windows sees the board but cannot open it", or Code 28 in Device Manager | Windows has no driver for the board yet. Install WinUSB twice, once for each of the board's two USB IDs: [Windows setup](windows.md). If the driver is there, close other programs that use the board |
+| "Windows is not supported yet" | Your `logicboole` is older than 1.5.0: `pipx upgrade logicboole` |
 
 ## The app
 

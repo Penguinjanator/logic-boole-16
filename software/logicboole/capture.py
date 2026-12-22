@@ -311,7 +311,7 @@ class Capture:
             step, exponent = step // 10, exponent + 1
         scale = "%d %s" % (10 ** (exponent % 3), ("fs", "ps", "ns", "us", "ms", "s")[exponent // 3])
         ids = [chr(33 + i) for i in range(16)]
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write("$version Logic Boole 16 $end\n$timescale %s $end\n$scope module logic $end\n" % scale)
             for i, n in zip(ids, names):
                 f.write("$var wire 1 %s %s $end\n" % (i, n.replace(" ", "_")))
@@ -332,7 +332,7 @@ class Capture:
         # The times have a figure more after the point than a sample period needs, however far into the capture
         # (8 at 10 MS/s, 10 at 200 MS/s): each time reads back as its own sample
         places = max(0, math.ceil(math.log10(self.rate)) + 1)
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write("time_s,%s\n" % ",".join(names))
             prev, at = None, 0
             for v, n in zip(self.values, self.lengths):

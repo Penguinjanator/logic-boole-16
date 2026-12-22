@@ -18,8 +18,8 @@ decoder on top of the first.  What is listed is what the last decoder found, wit
 picks by class instead ("bit", "address-write", "rx-data" ...), from any decoder named.
 
 sigrok-cli is a program of its own and has to be installed: "brew install sigrok-cli" on macOS,
-"sudo apt install sigrok-cli" on Debian, Ubuntu and Raspberry Pi OS.  LOGICBOOLE_SIGROK_CLI names one that is
-somewhere else.
+"sudo apt install sigrok-cli" on Debian, Ubuntu and Raspberry Pi OS, and the installer from sigrok.org on Windows.
+LOGICBOOLE_SIGROK_CLI names one that is somewhere else.
 """
 import os
 import re
@@ -33,7 +33,8 @@ from .capture import CHANNELS, Capture
 
 ENV = "LOGICBOOLE_SIGROK_CLI"
 MISSING = ("sigrok-cli was not found.  The decoders are sigrok's: install it with \"brew install sigrok-cli\" "
-           "(macOS) or \"sudo apt install sigrok-cli\" (Debian, Ubuntu, Raspberry Pi OS).")
+           "(macOS), \"sudo apt install sigrok-cli\" (Debian, Ubuntu, Raspberry Pi OS) or the installer from "
+           "https://sigrok.org/wiki/Downloads (Windows).")
 SECTIONS = {"Possible decoder input IDs:": "inputs", "Possible decoder output IDs:": "outputs",
             "Decoder tags:": "tags", "Annotation classes:": "classes", "Annotation rows:": "rows",
             "Binary classes:": "binary", "Required channels:": "required", "Optional channels:": "optional",
@@ -46,9 +47,18 @@ class DecodeError(ValueError):
     pass
 
 
+def _installed():
+    """Where sigrok's own installer for Windows puts sigrok-cli, which it does not add to the PATH."""
+    for folder in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+        path = os.path.join(os.environ.get(folder) or "", "sigrok", "sigrok-cli", "sigrok-cli.exe")
+        if os.path.isabs(path) and os.path.isfile(path):
+            return path
+    return None
+
+
 def program():
     """Where sigrok-cli is."""
-    path = os.environ.get(ENV) or shutil.which("sigrok-cli")
+    path = os.environ.get(ENV) or shutil.which("sigrok-cli") or _installed()
     if not path:
         raise DecodeError(MISSING)
     return path

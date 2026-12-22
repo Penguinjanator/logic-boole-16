@@ -348,6 +348,10 @@ def parser():
 
 
 def main(argv=None):
+    if sys.platform == "win32":             # into a file or another program, Windows would write its old code page
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure") and not stream.isatty():
+                stream.reconfigure(encoding="utf-8")
     try:
         args = parser().parse_args(argv)
         return run(args) or 0

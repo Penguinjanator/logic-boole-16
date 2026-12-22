@@ -962,7 +962,7 @@ class TheBoard(unittest.TestCase):
         self.assertEqual(len([line for line in lines if line.endswith("every word right.")]), 2)
         self.assertEqual(lines[-1], 'The board is ready.  "logicboole" opens the app.')
         for bus, says in ((fake.FakeBus(stage="none"), "The board: not on USB."),
-                          (fake.FakeBus(access=False), "The board: The board is on USB, but")):
+                          (fake.FakeBus(access=False), "The board: " + B.no_access())):
             out = io.StringIO()
             with contextlib.redirect_stdout(out), unittest.mock.patch.object(fake, "FakeBus", lambda: bus):
                 self.assertEqual(cli.main(["--fake", "check"]), 1)
@@ -1385,10 +1385,18 @@ class TheBoard(unittest.TestCase):
         self.assertFalse(r.interrupted)
         r.pump(1)
 
-    def test_windows_is_told_plainly(self):
-        with unittest.mock.patch.object(usb, "_lib", None), unittest.mock.patch.object(usb.sys, "platform", "win32"):
-            with self.assertRaisesRegex(usb.UsbError, "^Windows is not supported yet"):
-                usb.library()
+    def test_windows_missing_library(self):
+        with unittest.mock.patch.dict("sys.modules", {"libusb_package": None}):
+            with self.assertRaisesRegex(usb.UsbError, "pip install libusb-package"):
+                usb._windows_library()
+
+    def test_windows_driver_diagnostics(self):
+        devices = [r"USB\VID_04B4&PID_00F3\123", r"USB\VID_04B4&PID_00F10\456"]
+        with unittest.mock.patch.object(usb.sys, "platform", "win32"), \
+                unittest.mock.patch.object(usb, "_windows_usb_ids", return_value=devices):
+            self.assertTrue(usb.listed(B.IDS_BOOT))
+            self.assertFalse(usb.listed(B.IDS_FIRMWARE))
+            self.assertIn("WinUSB", B.no_access())
 
 
 class TheApp(unittest.TestCase):
@@ -1748,6 +1756,27 @@ else:
 """
 
 
+def windows_stand_in(case, path):
+    """Windows CreateProcess does not run scripts by their #! line."""
+    if os.name != "nt":
+        return
+    popen = subprocess.Popen
+    case.decoder_processes = {}
+
+    def launch(args, *a, **kw):
+        if args[0] in (path, os.path.join(os.path.dirname(path), "quiet")):
+            # A venv's Windows launcher starts a second process. Track and stop the
+            # interpreter itself, as we would the real sigrok-cli executable.
+            proc = popen([sys._base_executable] + args, *a, **kw)
+            case.decoder_processes[proc.pid] = proc
+            return proc
+        return popen(args, *a, **kw)
+
+    patch = unittest.mock.patch.object(subprocess, "Popen", launch)
+    patch.start()
+    case.addCleanup(patch.stop)
+
+
 class Decoders(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -1756,6 +1785,7 @@ class Decoders(unittest.TestCase):
         with open(self.path("sigrok-cli"), "w", encoding="utf-8") as f:
             f.write(STAND_IN % (sys.executable, self.log, SHOWN, FOUND))
         os.chmod(self.path("sigrok-cli"), 0o755)
+        windows_stand_in(self, self.path("sigrok-cli"))
         patch = unittest.mock.patch.dict(os.environ, {D.ENV: self.path("sigrok-cli")})
         patch.start()
         self.addCleanup(patch.stop)
@@ -1835,8 +1865,8 @@ class Decoders(unittest.TestCase):
         # one that prints nothing for a long while: the app's Cancel and its time limit stop it all the same
         with open(self.path("quiet"), "w", encoding="utf-8") as f:
             f.write("#!%s\nimport os, sys, time\nif '-i' in sys.argv:\n    time.sleep(60)\n"
-                    "os.execv(%r, [%r] + sys.argv[1:])\n" % (sys.executable, self.path("sigrok-cli"),
-                                                             self.path("sigrok-cli")))
+                    "os.execv(sys.executable, [sys.executable, %r] + sys.argv[1:])\n"
+                    % (sys.executable, self.path("sigrok-cli")))
         os.chmod(self.path("quiet"), 0o755)
         with unittest.mock.patch.dict(os.environ, {D.ENV: self.path("quiet")}):
             t0 = time.monotonic()
@@ -2015,7 +2045,7 @@ class TheAgentsServer(unittest.TestCase):
         if meta:
             params["_meta"] = meta
         self.send({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params})
-        answer = self.got.get(timeout=30)
+        answer = self.got.get(timeout=120 if params.get("name") == "self_test" else 30)
         self.assertEqual(answer["id"], self.n)
         return answer
 
@@ -2469,7 +2499,7 @@ class TheCommandLine(unittest.TestCase):
             with open(path, "w") as f:
                 f.write("an older one")
             self.assertEqual(self.run_it("skill", "--install", folder)[1], "updated %s.\n" % path)
-            with unittest.mock.patch.dict(os.environ, {"HOME": folder}):           # Claude Code's folder by default
+            with unittest.mock.patch.dict(os.environ, {"HOME": folder, "USERPROFILE": folder}):
                 code, said, err = self.run_it("skill", "--install")
             self.assertIn("wrote %s" % os.path.join(folder, ".claude", "skills", "logic-boole-16", "SKILL.md"), said)
             self.assertIn("Claude Code finds it in its next session.", said)

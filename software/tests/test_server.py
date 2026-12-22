@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 from logicboole import decode as D, fake, server   # noqa: E402
 from logicboole.capture import Capture              # noqa: E402
-from test_host import SHOWN, STAND_IN, FOUND        # noqa: E402  the stand-in for sigrok-cli
+from test_host import SHOWN, STAND_IN, FOUND, windows_stand_in  # noqa: E402
 
 LAUNCHER = os.path.join(HERE, "..", "..", "logicboole")
 NEVER = "trigger=B3%3Dr"                # the stand-in board's B3 never rises: a trigger that does not come
@@ -183,6 +183,7 @@ class Ending(Served, unittest.TestCase):
         self.assertEqual(self.post("/api/capture?rate=1000000&seconds=0.02")[0], 409)    # and nothing new starts
         self.assertEqual(self.app.close(), (False, True))
 
+    @unittest.skipIf(os.name == "nt", "Windows terminate() bypasses Python signal handlers")
     def test_the_program_ends_a_capture_when_it_is_stopped(self):
         for kind in ("SIGTERM", "SIGHUP", "SIGINT"):
             if not hasattr(signal, kind):
@@ -347,6 +348,7 @@ class SigroksDecoders(Served, unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write(slow % (sys.executable, self.log, SHOWN, FOUND))
         os.chmod(path, 0o755)
+        windows_stand_in(self, path)
         patch = unittest.mock.patch.dict(os.environ, {D.ENV: path})
         patch.start()
         self.addCleanup(patch.stop)
@@ -367,6 +369,8 @@ class SigroksDecoders(Served, unittest.TestCase):
         return self.post("/api/decode?" + urllib.parse.urlencode(q))
 
     def gone(self, pid):
+        if os.name == "nt":
+            return self.decoder_processes[pid].poll() is not None
         try:
             os.kill(pid, 0)
         except ProcessLookupError:
