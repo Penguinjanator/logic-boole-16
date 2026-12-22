@@ -1861,6 +1861,20 @@ class Decoders(unittest.TestCase):
         with self.assertRaisesRegex(D.DecodeError, "stopped"):
             D.decode(path, "i2c scl=A1 sda=A0", cancel=lambda: True)
 
+    def test_a_sigrok_cli_that_windows_cannot_start(self):
+        for code in (0xC0000135, -1073741515):          # as Python gives it on Windows, and as a shell does
+            with unittest.mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], code, "", "")):
+                with self.assertRaisesRegex(D.DecodeError, "Visual C\\+\\+ 2010"):
+                    D.decoders()
+
+    def test_where_the_windows_installer_puts_it(self):
+        exe = os.path.join(self.dir.name, "sigrok", "sigrok-cli", "sigrok-cli.exe")
+        with unittest.mock.patch.dict(os.environ, {"ProgramW6432": self.dir.name, "ProgramFiles": ""}):
+            self.assertIsNone(D._installed())
+            os.makedirs(os.path.dirname(exe))
+            open(exe, "w").close()
+            self.assertEqual(D._installed(), exe)
+
     def test_a_quiet_sigrok_cli_is_stopped_when_asked(self):
         # one that prints nothing for a long while: the app's Cancel and its time limit stop it all the same
         with open(self.path("quiet"), "w", encoding="utf-8") as f:

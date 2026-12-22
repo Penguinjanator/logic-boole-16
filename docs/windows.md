@@ -66,7 +66,8 @@ Then `logicboole` opens the app. Everything else is as in [the software's README
   fraction of a second. What arrived before that was right, and the software says when it happens. Signals that change less
   often are not affected, because the board sends only the changes.
 - **More protocol decoders:** the app decodes I²C, SPI and serial by itself. For sigrok's other decoders, install `sigrok-cli`
-  with the 64-bit installer from [sigrok.org](https://sigrok.org/wiki/Downloads). `logicboole` finds it by itself.
+  with the 64-bit installer from [sigrok.org](https://sigrok.org/wiki/Downloads). It also needs a Microsoft library that its
+  installer does not bring: run `winget install Microsoft.VCRedist.2010.x64` once. `logicboole` then finds it by itself.
 - **PulseView** opens the `.sr` files that `logicboole` saves. Capturing directly from PulseView, sigrok-cli or ngscopeclient needs
   drivers that we have only for macOS and Linux.
 

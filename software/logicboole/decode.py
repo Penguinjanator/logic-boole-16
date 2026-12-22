@@ -35,6 +35,9 @@ ENV = "LOGICBOOLE_SIGROK_CLI"
 MISSING = ("sigrok-cli was not found.  The decoders are sigrok's: install it with \"brew install sigrok-cli\" "
            "(macOS), \"sudo apt install sigrok-cli\" (Debian, Ubuntu, Raspberry Pi OS) or the installer from "
            "https://sigrok.org/wiki/Downloads (Windows).")
+NO_DLL = 0xC0000135                         # what Windows ends a program with that lacks a library
+NO_RUNTIME = ("Windows could not start sigrok-cli: it needs the Microsoft Visual C++ 2010 runtime, which its installer does "
+              "not bring.  Install it with \"winget install Microsoft.VCRedist.2010.x64\" and try again.")
 SECTIONS = {"Possible decoder input IDs:": "inputs", "Possible decoder output IDs:": "outputs",
             "Decoder tags:": "tags", "Annotation classes:": "classes", "Annotation rows:": "rows",
             "Binary classes:": "binary", "Required channels:": "required", "Optional channels:": "optional",
@@ -66,8 +69,10 @@ def program():
 
 def _run(args):
     try:
-        return subprocess.run([program()] + args, capture_output=True, encoding="utf-8", errors="replace",
-                              timeout=60)
+        p = subprocess.run([program()] + args, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+        if p.returncode & 0xFFFFFFFF == NO_DLL:
+            raise DecodeError(NO_RUNTIME)
+        return p
     except OSError as e:
         raise DecodeError("sigrok-cli could not be run: %s" % e)
     except subprocess.TimeoutExpired:
