@@ -6,7 +6,7 @@ waveforms and protocol decoders, and `sigrok-cli` is its command line. The board
 | Way | What you do | What you need |
 |---|---|---|
 | **Through files** | Capture with the board's own software, open the file in PulseView or sigrok-cli | `pipx install logicboole` and any PulseView or sigrok-cli |
-| **With the driver** | Capture from PulseView or sigrok-cli directly | Our copy of sigrok's library, built once (below) |
+| **With the driver** | Capture from PulseView or sigrok-cli directly | A [ready-made download](#ready-made-downloads) for macOS or Linux, or your own build |
 
 ## Through files
 
@@ -20,10 +20,49 @@ design), and needs no build. `logicboole capture --help` lists the options.
 ## With the driver
 
 The driver is named `logic-boole-16`. It is not in the sigrok project's releases yet, so for now it comes in our
-copy of their library, which you build once. It loads the board's firmware and FPGA design itself when the board
-is plugged in.
+copy of their library: as a ready-made download, or built from source. It loads the board's firmware and FPGA design
+itself when the board is plugged in.
 
-### Building it
+### Ready-made downloads
+
+PulseView and `sigrok-cli` with the driver and all of sigrok's protocol decoders. Nothing to build, and no other packages
+needed. The first start fetches the board's firmware, so be online that once.
+
+**macOS 13 or later.** In Terminal:
+
+    [ "$(uname -m)" = arm64 ] && chip=apple-silicon || chip=intel
+    curl -L -o /tmp/lb16.zip \
+        https://github.com/mgwalkerjr95/logic-boole-16-sigrok/releases/download/v1/PulseView-LB16-1-macos-$chip.zip
+    ditto -x -k /tmp/lb16.zip /Applications
+    open /Applications/PulseView-LB16.app
+
+`sigrok-cli` is inside the app. To use it as in the examples below:
+
+    alias sigrok-cli=/Applications/PulseView-LB16.app/Contents/MacOS/sigrok-cli
+
+(The app is not notarized by Apple. Downloaded with a web browser instead of the commands above, macOS refuses to open it the
+first time: go to System Settings > Privacy & Security, and choose Open Anyway.)
+
+**Linux** (64-bit; Debian 12, Ubuntu 22.04, Raspberry Pi OS "Bookworm" or anything newer):
+
+    base=https://github.com/mgwalkerjr95/logic-boole-16-sigrok/releases/download/v1
+    curl -L -o pulseview-lb16 $base/PulseView-LB16-1-linux-$(uname -m).AppImage
+    curl -L -o sigrok-cli-lb16 $base/sigrok-cli-LB16-1-linux-$(uname -m).AppImage
+    chmod +x pulseview-lb16 sigrok-cli-lb16
+
+    # let your user open the board, once
+    ./sigrok-cli-lb16 --udev-rule | sudo tee /etc/udev/rules.d/60-logic-boole.rules
+    sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=usb
+
+    ./pulseview-lb16
+
+`./sigrok-cli-lb16` is the `sigrok-cli` of the examples below. If either says that it needs FUSE, add
+`--appimage-extract-and-run` as the first option.
+
+Then go to [sigrok-cli](#sigrok-cli) or [PulseView](#pulseview). The checksums, the sources and the build scripts are on the
+[download page](https://github.com/mgwalkerjr95/logic-boole-16-sigrok/releases).
+
+### Building it yourself
 
 **macOS** (with [Homebrew](https://brew.sh)):
 
@@ -85,6 +124,8 @@ On Linux, let your user open the board, once:
 
 ### The two files the driver loads into the board
 
+(The ready-made downloads bring or fetch these themselves.)
+
     mkdir -p ~/.local/share/sigrok-firmware
     cd ~/.local/share/sigrok-firmware
     curl -L -o logic-boole-16-firmware.img \
@@ -130,8 +171,13 @@ and in the folder that `SIGROK_FIRMWARE_DIR` names.
 
 <img src="images/pulseview.png" alt="PulseView capturing all 16 channels from a Logic Boole 16 at 100 MHz">
 
-PulseView has to be built against the same library to see the driver. The download from sigrok.org does not have
-it; for that one, use the file route above. To build it you also need the library's C++ part:
+PulseView has to be built against the same library to see the driver. The [ready-made download](#ready-made-downloads)
+is; the one from sigrok.org is not, and for that one, use the file route above.
+
+Start it, open the device list, choose "Connect to Device", pick the driver `logic-boole-16`, the interface USB, and
+"Scan for devices".
+
+To build it yourself you also need the library's C++ part:
 
     # macOS: brew install doxygen glibmm@2.66 qt boost cmake ninja
     # Debian: sudo apt install doxygen libglibmm-2.4-dev qt6-base-dev qt6-svg-dev qt6-tools-dev qt6-l10n-tools \
