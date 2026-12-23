@@ -24,7 +24,8 @@ It runs from one USB-C cable on a computer, or sits on a Raspberry Pi 4 or 5 as 
 This repository holds everything for the board: the KiCad project and fabrication files, the FPGA design, the
 firmware, and the software for the computer. The photos show board V1.0.1, as it ships and on a Raspberry Pi 5.
 
-It is an open alternative to a Saleae or a DSLogic for macOS (Apple silicon and Intel), Linux and Raspberry Pi OS.
+It is an open alternative to a Saleae or a DSLogic for Windows, macOS (Apple silicon and Intel), Linux
+and Raspberry Pi OS.
 It works with [PulseView and sigrok](docs/sigrok.md), [ngscopeclient](docs/ngscopeclient.md) and
 [labgrid](docs/labgrid.md) (through saved files or live drivers), and its MCP server (a standard one, on stdio)
 lets Claude Code or another MCP client capture and decode I²C, SPI and UART by itself.
