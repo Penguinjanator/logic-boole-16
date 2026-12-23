@@ -1,6 +1,6 @@
 <div align="center">
 
-# Logic Boole 16
+# Logic Boole 16: open-source logic analyzer and Raspberry Pi HAT+
 
 **Let your AI agent debug your board.**<br>
 An open-source logic analyzer on USB 3: 16 channels at 200 MS/s, or 4 at 750 MS/s.<br>
@@ -55,6 +55,26 @@ Decoding through MCP needs `sigrok-cli`. With no board yet, `logicboole --fake m
 [software/README.md](software/README.md#with-an-ai-agent) has the set-up for other agents.
 
 **[Get a board for your agent](https://nearfieldsupply.com/go/gh-readme-agent)**: $114, assembled, in stock.
+
+## Raspberry Pi HAT+: a logic analyzer on a Pi 4 or 5
+
+The board mounts on a Raspberry Pi and takes its power from the 40-pin header. The Pi runs the capture, with no
+screen needed: use the command line over SSH, Python, an AI agent, or the app opened from another computer.
+
+1. Solder on the 40-pin stacking header that comes in the box.
+2. Mount the board on the Pi with four M2.5 × 16 mm spacers and eight M2.5 × 6 mm screws. A Pi 5 Active Cooler fits
+   underneath.
+3. Connect a short USB 3 cable from the board to one of the Pi's blue USB ports. The samples go over this cable.
+4. Install the software on the Pi as in [Get started](#get-started).
+
+As shipped, the board connects to none of GPIO 2 to 27, and all 40 pins pass through for another HAT. Close its solder
+jumpers, and `--pi i2c`, `--pi uart` or `--pi spi` captures the Pi's own bus with no leads:
+[software/README.md](software/README.md) lists the jumpers, and section 5 of the
+[datasheet](boards/v1.0.1/docs/datasheet.pdf) says what else to change when you close one. Those lines take 3.3 V only.
+We have tested the board on a Raspberry Pi 5.
+
+Not sure that you need a HAT? [Raspberry Pi logic analyzer: Pico, HAT or USB?](https://nearfieldsupply.com/guides/raspberry-pi-logic-analyzer/)
+compares the choices, and says when a Raspberry Pi Pico is enough.
 
 ## Board versions
 
